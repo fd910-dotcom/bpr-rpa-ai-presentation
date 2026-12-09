@@ -19,7 +19,6 @@ Keyboard: arrow keys or Space to move between slides, F for full screen.
 | `docs/img/` | Slide images, background plates and robot animations |
 | `docs/fonts/` | Local fonts, so the site works without internet |
 | `docs/demos/` | Interactive demos: invoice robot, person vs robot, process X-ray, project website |
-| `report/` | Written project report (Word) |
 
 ## Demos
 
