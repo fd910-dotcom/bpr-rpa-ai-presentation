@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live Invoice Robot</title>
+
+<style>
+/* VOICE occasion: a live on-stage demo at the project defence, confident and legible from the back of the room
+   IDEA an accounts-payable desk: paper invoices on the left, the company's ERP screen on the right, a software robot driving the mouse between them
+   PICTURE the robot's cursor travelling, AI boxes landing on the invoice, numbers typing into the ERP, a match panel ticking, a ledger filling up
+   COLOUR white ERP, paper invoices, ultramarine = robot (RPA), orange = AI, red = exception, near-black = human decision
+   TYPE Spectral 600 for headings and the invoices' letterhead + Inter for the software
+   LAYOUT top bar with clocks; process strip; inbox | invoice | ERP; caption bar at the bottom. Below 900px the three columns stack */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--mute:light-dark(#5a5d66,#a6a8b6);
+--rule:light-dark(#e2e3e8,#272a3b);--panel:light-dark(#f4f5f8,#151726);--desk:light-dark(#e9eaee,#10111c);
+--blue:light-dark(#1d2bd8,#8790ff);--orange:light-dark(#d9480f,#ff8f52);--red:light-dark(#c92a2a,#ff6b6b);--green:light-dark(#1f7a4d,#5fd39a);--grey:light-dark(#80848e,#868a99);
+--paper:#fffefb;--pink:#1a1817}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--desk);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.1;margin:0;letter-spacing:-.01em}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.app{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;height:100%;gap:10px;padding:10px max(1.4vw,10px)}
+@media(max-width:900px){.app{height:auto}}
+/* top bar */
+.top{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;background:var(--bg);border:1px solid var(--rule);border-radius:12px;padding:10px 14px}
+.top h1{font-size:clamp(20px,2vw,26px)}
+.top .sub{font-size:13px;color:var(--mute)}
+.clocks{display:flex;flex-wrap:wrap;gap:8px}
+.clock{border:1px solid var(--rule);border-radius:10px;padding:4px 12px;min-width:7.5em;background:var(--panel)}
+.clock b{display:block;font-family:Spectral,serif;font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.15}
+.clock span{font-size:12px;color:var(--mute);white-space:nowrap}
+.clock.bot b{color:var(--blue)}.clock.hand b{color:var(--red)}.clock.hum b{color:var(--ink)}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{min-height:44px;padding:0 14px;border:1px solid var(--ink);border-radius:9px;background:var(--bg);color:var(--ink);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff;font-size:16px;padding:0 18px}
+.btn:disabled{opacity:.4;cursor:default}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:9px;overflow:hidden;background:var(--bg)}
+.seg button{min-height:44px;padding:0 10px;border:0;border-right:1px solid var(--rule);background:transparent;color:var(--ink);font-size:14px}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.tog{display:flex;align-items:center;gap:8px;font-size:13px;min-height:44px;cursor:pointer;max-width:13em;line-height:1.25}
+.tog input{width:20px;height:20px;accent-color:var(--blue);flex:none}
+/* process strip */
+.strip{display:flex;flex-wrap:wrap;gap:6px 6px;align-items:center;background:var(--bg);border:1px solid var(--rule);border-radius:12px;padding:8px 12px}
+.st{display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:99px;border:1px solid var(--rule);font-size:14px;font-weight:600;transition:background .3s,color .3s,border-color .3s}
+.st i{width:10px;height:10px;border-radius:50%;background:var(--grey);flex:none}
+.st.on{color:#fff;border-color:transparent}
+.st.on.r{background:var(--blue)}.st.on.a{background:var(--orange)}.st.on.h{background:var(--ink);color:var(--bg)}.st.on i{background:#fff}
+.st.done i{background:var(--green)}
+.arr{color:var(--grey);font-size:14px}
+.gone{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto;align-items:center;font-size:13px;color:var(--mute)}
+.gone s{border:1px dashed var(--grey);border-radius:99px;padding:3px 9px;white-space:nowrap}
+/* main */
+.main{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr) minmax(0,1.12fr);gap:10px;min-height:0}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.col{background:var(--bg);border:1px solid var(--rule);border-radius:12px;min-height:0;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.colh{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-bottom:1px solid var(--rule);font-weight:600;font-size:14px;gap:8px}
+.colh small{font-weight:500;color:var(--mute);font-size:12px}
+.inbox{overflow:auto;flex:1}
+.mail{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;padding:10px 12px;border-bottom:1px solid var(--rule);font-size:13px;transition:background .3s,opacity .3s}
+.mail .ic{grid-row:span 2;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:11px;font-weight:700;background:var(--panel);color:var(--mute)}
+.mail.scan .ic{background:color-mix(in srgb,var(--orange) 16%,var(--bg));color:var(--orange)}
+.mail b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mail span{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mail.cur{background:color-mix(in srgb,var(--blue) 10%,var(--bg))}
+.mail.fin{opacity:.6}
+.mail .pill{grid-column:2;justify-self:start;font-style:normal;margin-top:3px}
+.bpanel{padding:10px 12px;border-top:1px solid var(--rule);font-size:13px;display:grid;gap:6px}
+.bpanel:empty{display:none}
+.bpanel div{display:flex;flex-wrap:wrap;gap:4px}
+.lrow{display:flex;justify-content:space-between;gap:6px}
+.aic{font-style:normal;font-size:11px;font-weight:700;color:#fff;background:var(--orange);border-radius:4px;padding:1px 5px;white-space:nowrap}
+.aic.lowc{background:var(--red)}.aic.hc{background:var(--ink);color:var(--bg)}
+.mail.fin b::after{content:" ✓";color:var(--green)}
+.mail.hold b::after{content:" ⚑";color:var(--red)}
+/* invoice */
+.docwrap{flex:1;overflow:auto;padding:14px;background:var(--desk);position:relative}
+.paper{background:var(--paper);color:#1a1817;border-radius:3px;box-shadow:0 1px 2px rgba(0,0,0,.12),0 8px 24px rgba(0,0,0,.10);padding:20px 22px;font-size:13px;position:relative;transition:opacity .35s,transform .45s;max-width:560px;margin:0 auto}
+.paper.in{animation:slide .5s cubic-bezier(.2,.7,.2,1)}
+@keyframes slide{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.paper.scanned{background:#f1ede3 radial-gradient(circle at 20% 30%,rgba(0,0,0,.035),transparent 40%),#f1ede3;transform:rotate(-1.1deg);filter:contrast(.92) blur(.25px)}
+.paper.blurry{filter:contrast(.85) blur(.55px)}
+.paper .lh{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;border-bottom:2px solid #1a1817;padding-bottom:8px;margin-bottom:10px}
+.paper .lh h3{font-size:19px;color:#1a1817}
+.paper .lh .ty{font-family:Spectral,serif;font-size:15px;font-weight:600;text-align:right;white-space:nowrap}
+.paper .meta{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;margin-bottom:10px}
+.paper .meta dt{color:#6b6660}
+.paper .meta dd{margin:0}
+.paper table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
+.paper th,.paper td{padding:4px 4px;border-bottom:1px solid #d8d3c8;text-align:left}
+.paper td.r,.paper th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.paper .tot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;margin:8px 0 0 auto;max-width:260px}
+.paper .tot span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.paper .grand{font-weight:700;font-size:15px}
+.paper .stamp{position:absolute;right:26px;bottom:18px;width:74px;height:74px;border:3px solid rgba(29,43,216,.35);border-radius:50%;display:grid;place-items:center;color:rgba(29,43,216,.45);font-size:10px;font-weight:700;text-align:center;transform:rotate(-14deg);line-height:1.1}
+[data-f]{border-radius:3px;transition:box-shadow .25s,background .25s;position:relative}
+[data-f].hit{box-shadow:0 0 0 2px #d9480f;background:rgba(217,72,15,.08)}
+[data-f].low{box-shadow:0 0 0 2px #c92a2a;background:rgba(201,42,42,.1)}
+.conf{position:absolute;right:-4px;top:-17px;background:#d9480f;color:#fff;font:600 10.5px/1 Inter,sans-serif;padding:3px 5px;border-radius:4px;white-space:nowrap;pointer-events:none;z-index:2}
+.low .conf{background:#c92a2a}
+.beam{position:absolute;left:0;right:0;height:46px;top:0;background:linear-gradient(180deg,transparent,rgba(217,72,15,.22),transparent);border-bottom:2px solid rgba(217,72,15,.8);pointer-events:none;opacity:0}
+.beam.go{animation:beam 1.25s linear}
+@keyframes beam{0%{opacity:1;transform:translateY(0)}100%{opacity:1;transform:translateY(var(--h,420px))}}
+.empty{color:var(--mute);text-align:center;padding:40px 10px}
+/* ERP */
+.erp{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+@media(max-width:520px){.form{grid-template-columns:minmax(0,1fr)}}
+.form label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute);font-weight:600}
+.form input{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:7px;min-height:36px;padding:0 10px;font-variant-numeric:tabular-nums;transition:border-color .2s,box-shadow .2s}
+.form input.typing{border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 18%,transparent)}
+.form input.okv{border-color:color-mix(in srgb,var(--green) 55%,var(--rule))}
+.boxrow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px}
+@media(max-width:520px){.boxrow{grid-template-columns:minmax(0,1fr)}}
+.box{border:1px solid var(--rule);border-radius:9px;padding:8px 11px;background:var(--panel);font-size:13px}
+.box h4{margin:0 0 5px;font-size:13px}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) auto 1.4em;gap:8px;padding:2px 0;align-items:center}
+.mrow b{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.mrow i{font-style:normal;font-weight:700;text-align:center}
+.okc{color:var(--green)}.bad{color:var(--red)}
+.rule{font-size:13px}.rule .res{font-weight:700;margin-top:4px;min-height:1.4em}
+.post{align-self:flex-start}
+.ledger{border:1px solid var(--rule);border-radius:9px;overflow:auto;max-height:190px;flex:none}
+.ledger table{width:100%;border-collapse:collapse;font-size:13px}
+.ledger th,.ledger td{text-align:left;padding:6px 9px;border-bottom:1px solid var(--rule);white-space:nowrap}
+.ledger th{position:sticky;top:0;background:var(--panel);font-weight:600}
+.ledger td.r{text-align:right;font-variant-numeric:tabular-nums}
+.ledger tr.new td{animation:flash 1.2s}
+@keyframes flash{from{background:color-mix(in srgb,var(--blue) 18%,transparent)}to{background:transparent}}
+.pill{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px;color:#fff}
+.pill.a{background:var(--green)}.pill.h{background:var(--ink);color:var(--bg)}.pill.x{background:var(--red)}.pill.c{background:var(--orange)}
+/* human panel */
+.ask{position:absolute;left:12px;right:12px;bottom:12px;background:var(--bg);border:2px solid var(--ink);border-radius:12px;padding:14px 16px;box-shadow:0 14px 40px rgba(0,0,0,.25);z-index:5;display:none}
+.ask.on{display:block;animation:slide .35s cubic-bezier(.2,.7,.2,1)}
+.ask .who{display:inline-block;background:var(--ink);color:var(--bg);font-size:12px;font-weight:700;border-radius:99px;padding:2px 10px;margin-bottom:6px}
+.ask h3{font-size:20px;margin-bottom:4px}
+.ask p{margin:0 0 10px;font-size:14px}
+.ask .btns{display:flex;gap:8px;flex-wrap:wrap}
+.ask .bar{height:3px;background:var(--rule);border-radius:3px;margin-top:10px;overflow:hidden}
+.ask .bar span{display:block;height:100%;background:var(--grey);width:0}
+/* caption */
+.cap{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 16px;min-height:58px}
+.cap .tag{font-size:13px;font-weight:700;border-radius:7px;padding:4px 10px;background:var(--grey);color:#fff;white-space:nowrap}
+.cap .tag.r{background:var(--blue)}.cap .tag.a{background:var(--orange)}.cap .tag.h{background:var(--bg);color:var(--ink)}.cap .tag.x{background:var(--red)}.cap .tag.g{background:var(--green)}
+.cap .txt{font-size:clamp(15px,1.35vw,19px);font-weight:500}
+.cap .prog{font-size:13px;opacity:.75;white-space:nowrap}
+@media(max-width:600px){.cap{grid-template-columns:minmax(0,1fr)}}
+/* cursor */
+#cur{position:fixed;left:0;top:0;z-index:30;pointer-events:none;transform:translate(-80px,-80px);transition:transform .45s cubic-bezier(.3,.7,.2,1),opacity .3s}
+#cur svg{width:26px;height:26px;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+#cur .lbl{position:absolute;left:22px;top:20px;background:var(--blue);color:#fff;font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;white-space:nowrap}
+#cur .rip{position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;border:3px solid var(--blue);opacity:0}
+#cur.click .rip{animation:rip .45s ease-out}
+@keyframes rip{from{opacity:1;transform:scale(.3)}to{opacity:0;transform:scale(1.6)}}
+/* summary */
+.sum{position:fixed;inset:0;background:rgba(10,12,30,.62);display:none;place-items:center;z-index:40;padding:16px}
+.sum.on{display:grid}
+.sumc{background:var(--bg);border-radius:16px;max-width:860px;width:100%;padding:clamp(18px,3vw,34px);max-height:100%;overflow:auto;animation:slide .45s cubic-bezier(.2,.7,.2,1)}
+.sumc h2{font-size:clamp(26px,3vw,38px);margin-bottom:6px}
+.big4{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;margin:18px 0}
+.big4 div{border:1px solid var(--rule);border-radius:12px;padding:12px 14px}
+.big4 b{display:block;font-family:Spectral,serif;font-size:clamp(30px,3.4vw,44px);font-weight:600;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big4 span{font-size:13px;color:var(--mute)}
+.mix{display:flex;height:30px;border-radius:7px;overflow:hidden;margin:6px 0}
+.mix span{display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;transition:flex-grow .6s}
+.note{font-size:12px;color:var(--mute)}
+.batch{height:8px;background:var(--rule);border-radius:9px;overflow:hidden;margin-top:8px;display:none}
+.batch span{display:block;height:100%;background:var(--blue);width:0}
+@media(prefers-reduced-motion:reduce){#cur{transition:none}.paper.in,.ask.on,.sumc,.ledger tr.new td{animation:none}.beam.go{animation:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="top">
+<div><h1>Live demo: an invoice robot with AI</h1><div class="sub">Redesigned process + RPA + AI, as in scenario C of our project · UNEC MBA</div></div>
+<div class="clocks" aria-live="off">
+<div class="clock bot"><b id="tBot">0:00</b><span>robot time</span></div>
+<div class="clock hum"><b id="tHum">0 min</b><span>people's time, est.</span></div>
+<div class="clock hand"><b id="tHand">0 min</b><span>same work by hand</span></div>
+</div>
+<div class="ctrls">
+<button class="btn pri" id="start">▶ Start the robot</button>
+<button class="btn" id="pause" disabled>❚❚ Pause</button>
+<div class="seg" role="group" aria-label="Speed" id="speed"><button data-s="0.6" aria-pressed="false">Slow</button><button data-s="1" aria-pressed="true">1×</button><button data-s="2" aria-pressed="false">2×</button></div>
+<label class="tog"><input type="checkbox" id="wait" checked> Wait for the committee to decide</label>
+<button class="btn" id="reset">↺ Reset</button>
+<button class="btn" id="fs" aria-label="Full screen">⛶</button>
+</div>
+</header>
+
+<nav class="strip" aria-label="Process steps">
+<span class="st" id="s0"><i></i>Receive</span><span class="arr">→</span>
+<span class="st" id="s1"><i></i>AI reads</span><span class="arr">→</span>
+<span class="st" id="s2"><i></i>Robot enters</span><span class="arr">→</span>
+<span class="st" id="s3"><i></i>3-way match</span><span class="arr">→</span>
+<span class="st" id="s4"><i></i>Approval rule</span><span class="arr">→</span>
+<span class="st" id="s5"><i></i>Payment</span>
+<span class="gone">removed by redesign: <s>Print &amp; stamp</s><s>Chase approvals</s><s>File paper</s></span>
+</nav>
+
+<main class="main">
+<section class="col" aria-label="Inbox">
+<div class="colh">Inbox: invoices@ <small id="inn"></small></div>
+<div class="inbox" id="inbox"></div><div class="bpanel" id="bpanel"></div>
+</section>
+<section class="col" aria-label="Invoice">
+<div class="colh"><span id="dtitle">Invoice</span><small id="dkind"></small></div>
+<div class="docwrap" id="docwrap"><div class="beam" id="beam"></div><div id="doc"></div></div>
+</section>
+<section class="col" aria-label="ERP">
+<div class="colh">Bakı Distribusiya ERP · Accounts payable <small>sample company</small></div>
+<div class="erp">
+<div class="form" id="form"></div>
+<div class="boxrow">
+<div class="box"><h4>3-way match: order, receipt, invoice</h4><div id="match"></div></div>
+<div class="box rule"><h4>Approval rule</h4><div>Matched and ≤ 5,000 AZN → approve automatically. Otherwise a person decides.</div><div class="res" id="rule"></div></div>
+</div>
+<button class="btn post" id="post" tabindex="-1">Post &amp; schedule payment</button>
+<div class="batch" id="batch"><span></span></div>
+</div>
+<div class="ask" id="ask" role="dialog" aria-live="assertive"></div>
+</section>
+</main>
+
+<footer class="cap" aria-live="polite"><span class="tag" id="ctag">Ready</span><span class="txt" id="ctxt">Six supplier invoices are waiting. Press “Start the robot”; where a person must decide, the committee clicks.</span><span class="prog" id="cprog">0 / 6</span></footer>
+</div>
+
+<div id="cur" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 2 L3 19 L7.5 15 L10.5 21.5 L13.5 20.2 L10.6 13.8 L16.5 13.8 Z" fill="#1d2bd8" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg><span class="lbl">RPA robot</span><span class="rip"></span></div>
+
+<div class="sum" id="sum" role="dialog" aria-modal="true"><div class="sumc" id="sumc"></div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=(n,d=2)=>n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const BUYER='Bakı Distribusiya MMC';
+/* sample invoices: invented companies */
+const INV=[
+ {sup:'Abşeron Qida MMC',voen:'1402386751',no:'INV-2026-1184',date:'24.11.2026',po:'PO-4471',kind:'PDF',items:[['Sunflower oil, 5 L',120,6.50],['Rice, 25 kg bag',20,23.50]],poNet:1250,rec:'full'},
+ {sup:'Gəncə Tekstil MMC',voen:'2100457823',no:'778',date:'25.11.2026',po:'PO-4480',kind:'scan',items:[['Work uniforms',80,30.00],['Aprons',100,10.00]],poNet:3400,rec:'full'},
+ {sup:'Xəzər Logistika MMC',voen:'1700923410',no:'XL-0931',date:'26.11.2026',po:'PO-4486',kind:'PDF',items:[['Freight Baku–Ganja, truck',14,750.00],['Warehouse handling',1,2100.00]],poNet:12600,rec:'full'},
+ {sup:'Lənkəran Çay Fabriki',voen:'2400118365',no:'3315',date:'26.11.2026',po:'PO-4489',kind:'blur',items:[['Black tea, 1 kg',100,12.00],['Green tea, 0.5 kg',80,10.00]],poNet:2000,rec:'full',low:'total'},
+ {sup:'Quba Meyvə MMC',voen:'1300776512',no:'QM-2026-215',date:'27.11.2026',po:'PO-4492',kind:'PDF',items:[['Apples, kg',2000,1.80],['Pomegranates, kg',600,2.50]],poNet:4800,rec:'full'},
+ {sup:'Sumqayıt Qablaşdırma MMC',voen:'1500234876',no:'SQ-4410',date:'27.11.2026',po:'PO-4495',kind:'PDF',items:[['Cardboard boxes',800,0.85],['Stretch film, roll',20,15.00]],poNet:980,rec:'full'}];
+INV.forEach(v=>{v.net=v.items.reduce((a,i)=>a+i[1]*i[2],0);v.vat=Math.round(v.net*18)/100;v.total=v.net+v.vat;v.poTotal=v.poNet*1.18;});
+const FIELDS=[['sup','Supplier'],['voen','VÖEN (tax ID)'],['no','Invoice no.'],['date','Invoice date'],['po','Purchase order'],['net','Net amount, AZN'],['vat','VAT 18%, AZN'],['total','Total, AZN']];
+$('form').innerHTML=FIELDS.map(f=>`<label><span class="lrow">${f[1]}<em id="c-${f[0]}"></em></span><input id="f-${f[0]}" readonly tabindex="-1"></label>`).join('');
+/* state */
+let RUN=0,paused=false,speed=1,busy=false,done=false;
+const ST={i:0,bot:0,hum:0,hand:0,res:[]};
+const ABORT={};
+async function wait(ms){const id=RUN;let t=0;while(t<ms){if(id!==RUN)throw ABORT;await new Promise(r=>setTimeout(r,40));if(!paused)t+=40*speed;}if(id!==RUN)throw ABORT;}
+/* clocks */
+let last=performance.now();
+function clock(){const now=performance.now();if(busy&&!paused&&!asking)ST.bot+=(now-last)/1000;last=now;
+ const s=Math.floor(ST.bot);$('tBot').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');requestAnimationFrame(clock);}
+requestAnimationFrame(clock);
+function setHum(){$('tHum').textContent=ST.hum+' min';$('tHand').textContent=ST.hand>=120?fmt(ST.hand/60,1)+' h':ST.hand+' min';}
+/* caption + stages */
+function cap(tag,cls,txt){$('ctag').textContent=tag;$('ctag').className='tag '+cls;$('ctxt').textContent=txt;}
+const SCLS=['r','a','r','r','r','r'];
+function stage(k){for(let j=0;j<6;j++){const e=$('s'+j);e.className='st'+(j===k?' on '+(k===4&&asking?'h':SCLS[j]):'')+(j<k?' done':'');}}
+/* cursor */
+const cur=$('cur');
+function curSpeed(){cur.style.transitionDuration=reduce?'0s':(0.45/speed)+'s';}
+async function moveTo(el,fx=.5,fy=.5){el.scrollIntoView({block:'nearest',inline:'nearest'});const r=el.getBoundingClientRect();curSpeed();cur.style.opacity=1;cur.style.transform=`translate(${r.left+r.width*fx}px,${r.top+r.height*fy}px)`;await wait(480);}
+async function click(){cur.classList.remove('click');void cur.offsetWidth;cur.classList.add('click');await wait(220);}
+/* inbox */
+function inbox(){$('inbox').innerHTML=INV.map((v,i)=>`<div class="mail ${v.kind!=='PDF'?'scan':''}" id="m${i}"><span class="ic">${v.kind==='PDF'?'PDF':'SCAN'}</span><b>${v.sup}</b><span>${v.kind==='PDF'?'invoice.pdf':'scan_'+(i+1)+'.jpg'} · ${fmt(v.total)} AZN</span></div>`).join('');$('inn').textContent=INV.length+' new';}
+/* invoice paper */
+function paper(v){const cls=v.kind==='scan'?'scanned':v.kind==='blur'?'scanned blurry':'';
+ return `<article class="paper in ${cls}" id="paper"><div class="lh"><div><h3 data-f="sup">${v.sup}</h3><div style="color:#6b6660">Baku, Azerbaijan · VÖEN <span data-f="voen">${v.voen}</span></div></div><div class="ty">HESAB-FAKTURA<br><span style="font-size:12px;font-weight:500">Invoice</span></div></div>
+ <dl class="meta"><dt>No.</dt><dd><span data-f="no">${v.no}</span></dd><dt>Date</dt><dd><span data-f="date">${v.date}</span></dd><dt>Buyer</dt><dd>${BUYER}</dd><dt>Your order</dt><dd><span data-f="po">${v.po}</span></dd></dl>
+ <table><thead><tr><th>Description</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Amount</th></tr></thead><tbody>${v.items.map(i=>`<tr><td>${i[0]}</td><td class="r">${i[1].toLocaleString('en-US')}</td><td class="r">${fmt(i[2])}</td><td class="r">${fmt(i[1]*i[2])}</td></tr>`).join('')}</tbody></table>
+ <div class="tot"><span>Net</span><span data-f="net">${fmt(v.net)}</span><span>VAT 18%</span><span data-f="vat">${fmt(v.vat)}</span><span class="grand">Total, AZN</span><span class="grand" data-f="total">${fmt(v.total)}</span></div>
+ ${v.kind!=='PDF'?'<div class="stamp">'+v.sup.split(' ')[0].toUpperCase()+'<br>MMC<br>★</div>':''}<div style="height:${v.kind!=='PDF'?60:6}px"></div></article>`;}
+function val(v,k){return k==='net'||k==='vat'||k==='total'?fmt(v[k]):v[k];}
+/* human decision */
+let asking=false;
+function ask(title,text,btns,auto){return new Promise((res,rej)=>{asking=true;const id=RUN;const a=$('ask');
+ a.innerHTML=`<span class="who">Human decision</span><h3>${title}</h3><p>${text}</p><div class="btns">${btns.map((b,i)=>`<button class="btn ${i===0?'pri':''}" data-i="${i}">${b}</button>`).join('')}</div><div class="bar"><span></span></div>`;
+ a.classList.add('on');cur.style.opacity=.25;stage(4===4?curStage:curStage);
+ const fin=i=>{clearInterval(tm);a.classList.remove('on');asking=false;cur.style.opacity=1;res(i);};
+ a.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>fin(+b.dataset.i)));
+ const first=a.querySelector('button');if(first)first.focus({preventScroll:true});
+ let t=0;const lim=4500;const bar=a.querySelector('.bar span');
+ const tm=setInterval(()=>{if(id!==RUN){clearInterval(tm);a.classList.remove('on');asking=false;rej(ABORT);return;}
+  if($('wait').checked||paused){bar.style.width='0';t=0;return;}t+=100*speed;bar.style.width=Math.min(100,t/lim*100)+'%';if(t>=lim)fin(auto);},100);});}
+let curStage=-1;
+/* one invoice */
+async function process(i){const v=INV[i];let human=0,status='a',label='Auto-approved';
+ curStage=0;stage(0);document.querySelectorAll('.mail').forEach(m=>m.classList.remove('cur'));
+ cap('RPA','r',`Robot opens the shared inbox and takes the next invoice: ${v.sup}.`);
+ await moveTo($('m'+i),.3,.5);await click();$('m'+i).classList.add('cur');
+ $('doc').innerHTML=paper(v);$('dtitle').textContent='Invoice '+v.no;$('dkind').textContent=v.kind==='PDF'?'digital PDF':'scanned paper';
+ FIELDS.forEach(f=>{const e=$('f-'+f[0]);e.value='';e.className='';$('c-'+f[0]).textContent='';});$('match').innerHTML='';$('rule').textContent='';
+ await wait(500);
+ /* AI read */
+ curStage=1;stage(1);cap('AI','a',v.kind==='PDF'?'AI reads the PDF and extracts supplier, tax ID, number, date, order and amounts.':'This one is a scanned paper invoice. A classic robot would stop here; AI reads it anyway.');
+ const b=$('beam'),p=$('paper');b.style.setProperty('--h',(p.offsetHeight)+'px');b.style.top=p.offsetTop+'px';b.classList.remove('go');void b.offsetWidth;if(!reduce)b.classList.add('go');b.style.animationDuration=(1.25/speed)+'s';
+ await wait(1150);
+ for(const f of FIELDS){const e=p.querySelector(`[data-f="${f[0]}"]`);if(!e)continue;
+  const lowF=v.low===f[0];const c=lowF?71:(v.kind==='PDF'?99:94+((f[0].length*7+i*3)%5));
+  e.classList.add(lowF?'low':'hit');if(lowF)e.insertAdjacentHTML('beforeend',`<span class="conf">${c}%</span>`);
+  const lb=$('c-'+f[0]);lb.textContent='AI '+c+'%';lb.className='aic'+(lowF?' lowc':'');await wait(lowF?380:170);}
+ if(v.low){cap('AI + human','h','The total is blurred. AI is only 71% sure, so it asks a person instead of guessing.');
+  await ask('Confirm the total?',`AI read the total of invoice ${v.no} as <b>${fmt(v.total)} AZN</b> with 71% confidence. Net ${fmt(v.net)} + VAT ${fmt(v.vat)} adds up.`,['✓ Confirm '+fmt(v.total),'Type it in by hand'],0);
+  p.querySelector('.low')?.classList.replace('low','hit');$('c-total').textContent='checked by person';$('c-total').className='aic hc';human+=1;status='c';label='AI checked by person';}
+ /* RPA entry */
+ curStage=2;stage(2);cap('RPA','r','The robot types the data into the ERP, field by field, exactly as a person would, but without typos.');
+ for(const f of FIELDS){const e=$('f-'+f[0]);await moveTo(e,.15,.5);await click();e.classList.add('typing');const s=String(val(v,f[0]));
+  const step=Math.max(1,Math.ceil(s.length/10));for(let k=0;k<s.length;k+=step){e.value=s.slice(0,k+step);await wait(26);}e.classList.remove('typing');e.classList.add('okv');}
+ /* match */
+ curStage=3;stage(3);cap('RPA','r','The robot compares the purchase order, the goods receipt and the invoice.');
+ await moveTo($('match'),.5,.4);
+ const rows=[['Purchase order '+v.po,v.poTotal],['Goods received',v.poTotal],['Invoice '+v.no,v.total]];$('match').innerHTML='';
+ for(const r of rows){const ok=Math.abs(r[1]-v.total)<0.01;$('match').insertAdjacentHTML('beforeend',`<div class="mrow"><span>${r[0]}</span><b>${fmt(r[1])}</b><i class="${ok?'okc':'bad'}">${ok?'✓':'✕'}</i></div>`);await wait(380);}
+ const matched=Math.abs(v.poTotal-v.total)<0.01;
+ /* approval rule */
+ curStage=4;stage(4);
+ if(!matched){const diff=v.total-v.poTotal;$('rule').innerHTML=`<span class="bad">Exception: invoice is ${fmt(diff)} AZN above the order</span>`;
+  cap('Exception','x',`Prices differ from the order by ${fmt(diff)} AZN. The robot does not pay; a person decides.`);
+  const d=await ask('Price differs from the order',`${v.sup} charged apples at 1.80 AZN/kg; the order says 1.65. Difference: <b>${fmt(diff)} AZN</b>.`,['Hold and ask the supplier for a credit note','Pay anyway'],0);
+  human+=5;if(d===0){status='x';label='On hold: price';}else{status='h';label='Paid by decision';}}
+ else if(v.total>5000){$('rule').innerHTML='<span>Matched, but above 5,000 AZN → manager</span>';
+  cap('Human','h',`Matched, but ${fmt(v.total)} AZN is above the automatic limit. The manager approves in one click, no chasing by e-mail.`);
+  const d=await ask('Approve payment?',`${v.sup}, invoice ${v.no}: <b>${fmt(v.total)} AZN</b>. Order and goods receipt match.`,['✓ Approve','Reject'],0);
+  human+=1;if(d===0){status='h';label='Approved by manager';}else{status='x';label='Rejected';}}
+ else{$('rule').innerHTML='<span class="okc">✓ Matched and below the limit: approved automatically</span>';cap('Rule','g','Everything matches and the amount is below the limit, so the rule approves it. No signature to chase.');await wait(900);}
+ /* post */
+ curStage=5;stage(5);
+ if(status!=='x'){cap('RPA','r','The robot posts the invoice and schedules the payment for the due date.');await moveTo($('post'),.5,.5);await click();}
+ else{cap('RPA','r','The robot parks the invoice in the exceptions queue and e-mails the supplier.');await wait(500);}
+ $('m'+i).insertAdjacentHTML('beforeend',`<em class="pill ${status}">${label}</em>`);
+ $('m'+i).classList.remove('cur');$('m'+i).classList.add(status==='x'?'hold':'fin');
+ ST.hum+=human;ST.hand+=28;ST.res.push(status);setHum();$('cprog').textContent=(i+1)+' / '+INV.length;
+ await wait(700);}
+/* run */
+async function run(){if(busy)return;busy=true;done=false;$('start').disabled=true;$('pause').disabled=false;last=performance.now();
+ try{for(let i=ST.i;i<INV.length;i++){ST.i=i;await process(i);ST.i=i+1;}
+  stage(6);cap('Done','g','Six invoices processed. People were needed only where a decision was required.');cur.style.opacity=0;
+  busy=false;done=true;$('pause').disabled=true;summary(false);}
+ catch(e){if(e!==ABORT)throw e;}}
+/* summary + batch */
+function counts(arr){const c={a:0,c:0,h:0,x:0};arr.forEach(s=>c[s]++);return c;}
+function summary(batched){const c=counts(ST.res),n=ST.res.length,save=Math.round((1-ST.hum/ST.hand)*100);
+ const bot=Math.round(ST.bot),bs=Math.floor(bot/60)+':'+String(bot%60).padStart(2,'0');
+ $('sumc').innerHTML=`<h2>${n} invoices: robot ${bs}, people ${ST.hum} min</h2><p>By hand, the same work takes about ${ST.hand>=120?fmt(ST.hand/60,1)+' hours':ST.hand+' minutes'} (28 minutes per invoice in our as-is model). People only decided where judgement was needed.</p>
+ <div class="big4"><div><b style="color:var(--blue)">${bs}</b><span>robot time, min:sec</span></div><div><b>${ST.hum} min</b><span>people's time, estimated</span></div><div><b style="color:var(--red)">${ST.hand>=120?fmt(ST.hand/60,1)+' h':ST.hand+' min'}</b><span>same work by hand</span></div><div><b style="color:var(--green)">${save}%</b><span>of staff time saved</span></div></div>
+ <div class="mix">${[['a','var(--green)','automatic'],['c','var(--orange)','AI + check'],['h','var(--ink)','person approved'],['x','var(--red)','exception']].filter(k=>c[k[0]]).map(k=>`<span style="flex-grow:${c[k[0]]};background:${k[1]}">${c[k[0]]} ${k[2]}</span>`).join('')}</div>
+ <p class="note">People's time is estimated: 1 minute to confirm an AI reading or approve, 5 minutes for an exception. Our full cost model for scenario C, which also counts checking, monitoring and maintenance, gives 85%. Sample invoices and companies are invented for the demo.</p>
+ <div class="btns" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">${batched?'':'<button class="btn pri" id="more">⚡ Process 100 more invoices</button>'}<button class="btn" id="close">Back to the screen</button></div>`;
+ $('sum').classList.add('on');
+ $('close').addEventListener('click',()=>$('sum').classList.remove('on'));
+ $('more')?.addEventListener('click',batch);}
+async function batch(){$('sum').classList.remove('on');busy=true;const id=RUN;$('batch').style.display='block';
+ cap('RPA + AI','r','Full speed: the robot and AI process 100 more invoices. People see only the ones that need them.');
+ let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+ for(let k=0;k<100;k++){if(id!==RUN)return;const r=rnd();const st=r<.82?'a':r<.92?'c':r<.97?'h':'x';ST.res.push(st);ST.hum+=st==='c'||st==='h'?1:st==='x'?5:0;ST.hand+=28;ST.bot+=0.35;
+  {const c=counts(ST.res.slice(6));$('bpanel').innerHTML=`<b>Batch: ${k+1} / 100</b><div><span class="pill a">${c.a} automatic</span> <span class="pill c">${c.c} AI + check</span> <span class="pill h">${c.h} approved</span> <span class="pill x">${c.x} exceptions</span></div>`;}
+  $('batch').firstChild.style.width=(k+1)+'%';$('cprog').textContent=(k+7)+' / 106';setHum();await new Promise(r=>setTimeout(r,reduce?5:45));}
+ busy=false;$('batch').style.display='none';cap('Done','g','106 invoices processed.');summary(true);}
+/* controls */
+$('start').addEventListener('click',run);
+$('pause').addEventListener('click',()=>{paused=!paused;$('pause').textContent=paused?'▶ Resume':'❚❚ Pause';if(!paused)last=performance.now();});
+$('speed').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;speed=+b.dataset.s;for(const x of $('speed').children)x.setAttribute('aria-pressed',x===b);});
+function reset(){RUN++;busy=false;paused=false;done=false;asking=false;Object.assign(ST,{i:0,bot:0,hum:0,hand:0,res:[]});setHum();
+ $('pause').textContent='❚❚ Pause';$('pause').disabled=true;$('start').disabled=false;$('ask').classList.remove('on');$('sum').classList.remove('on');$('batch').style.display='none';
+ inbox();$('bpanel').innerHTML='';FIELDS.forEach(f=>{const e=$('f-'+f[0]);e.value='';e.className='';$('c-'+f[0]).textContent='';});$('match').innerHTML='<div class="note">Waiting for an invoice.</div>';$('rule').textContent='';
+ $('doc').innerHTML=paper(INV[0]).replace('paper in','paper');$('dtitle').textContent='Invoice '+INV[0].no;$('dkind').textContent='digital PDF · next in line';
+ cur.style.opacity=0;stage(-1);$('cprog').textContent='0 / 6';
+ cap('Ready','','Six supplier invoices are waiting. Press “Start the robot”; where a person must decide, the committee clicks.');}
+$('reset').addEventListener('click',reset);
+$('fs').addEventListener('click',()=>{const d=document.documentElement;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else if(d.requestFullscreen)d.requestFullscreen().catch(()=>{});});
+document.addEventListener('keydown',e=>{if(e.target.closest('button,input'))return;if(e.key===' '){e.preventDefault();if(!busy&&!done)run();else if(busy)$('pause').click();}});
+reset();
+}
+</script>
+</body>
+</html>

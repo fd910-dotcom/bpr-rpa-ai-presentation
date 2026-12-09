@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redesign Before You Automate</title>
+
+<style>
+/* VOICE work: the UNEC MBA project report as a living paper, calm and exact, with the models moving
+   IDEA an analyst's process map that redraws itself: one route of nine stations, each recoloured as the process is redesigned and automated
+   PICTURE the invoice process, auto-playing through four scenarios with a token carrying the invoice; later a selection matrix and a 12-month plan that grow
+   COLOUR white ground, near-black ink, ultramarine = robots (RPA), orange = AI, red = waste, grey = manual
+   TYPE Spectral 600 display + Inter text
+   LAYOUT title-page facts and finding on top, process map full width with live figures; Plan as a dotted contents list; phone stacks the map vertically */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--mute:light-dark(#5a5d66,#a6a8b6);
+--rule:light-dark(#e2e3e8,#272a3b);--panel:light-dark(#f4f5f8,#151726);
+--blue:light-dark(#1d2bd8,#8790ff);--orange:light-dark(#d9480f,#ff8f52);--red:light-dark(#c92a2a,#ff6b6b);--grey:light-dark(#80848e,#868a99);
+--deep:light-dark(#141a7a,#10133f);--dg:light-dark(#4b505c,#b9bccb)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:60px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.08;letter-spacing:-.015em;text-wrap:balance;margin:0 0 .45em}
+h1{font-size:clamp(34px,5vw,54px)}h2{font-size:clamp(27px,3.2vw,38px)}h3{font-size:21px;letter-spacing:0}
+p{margin:0 0 1em;max-width:70ch}
+a{color:var(--blue)}
+.band{padding-block:clamp(30px,4.5vw,68px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.ruled{border-top:1px solid var(--rule)}
+.sub{color:var(--mute);font-size:15px}
+.sec{display:block;font-size:15px;font-weight:600;color:var(--blue);margin-bottom:8px}
+.g2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(22px,4vw,52px);align-items:start}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:16px}
+.g4{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:14px}
+@media(max-width:860px){.g2{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:18px 20px}
+.panel h3{margin-bottom:.35em}.panel p:last-child{margin-bottom:0}
+.btn{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:0 16px;border:1px solid var(--ink);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+/* header */
+.top{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:end}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
+.lede{font-size:19px}
+.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:15px;margin:0 0 16px}
+.facts dt{color:var(--mute)}.facts dd{margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+/* map band */
+.mapband{background:var(--panel);border-block:1px solid var(--rule)}
+.maphead{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--rule);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border:0;border-right:1px solid var(--rule);background:transparent;color:var(--ink);cursor:pointer;position:relative}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.seg button .prog{position:absolute;left:0;bottom:0;height:3px;background:var(--orange);width:0}
+@media(max-width:600px){.seg{display:grid;grid-template-columns:1fr 1fr;width:100%}.seg button{border-right:0;border-bottom:1px solid var(--rule)}}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:14px Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.st circle.c{transition:fill .6s ease,stroke .6s ease,opacity .6s}
+.st .ic{transition:opacity .45s}
+.st text{transition:fill .5s}
+.st.gone text.nm{text-decoration:line-through;fill:var(--mute)}
+.leg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin:4px 0 0}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.scnote{font-size:16px;margin:12px 0 0;max-width:85ch;min-height:3.2em}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:10px;margin-top:14px}
+.tiles div{background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:10px 14px}
+.tiles b{display:block;font-family:Spectral,serif;font-size:clamp(26px,3vw,32px);font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tiles span{font-size:14px;color:var(--mute)}
+.tiles em{font-style:normal;font-size:14px;font-weight:600;color:var(--blue);display:block}
+/* nav */
+.topbar{z-index:6;background:var(--bg);border-bottom:1px solid var(--rule)}
+@media(min-width:900px){.topbar{position:sticky;top:0}}
+nav.scroll{display:flex;gap:4px 18px;overflow-x:auto;padding:6px max(5vw,16px);font-size:15px;white-space:nowrap;align-items:center}
+nav a{color:var(--ink);text-decoration:none;border-bottom:2px solid transparent;padding:8px 0;flex:none}
+nav a:hover,nav a.on{border-color:var(--blue)}
+nav a b{color:var(--blue);margin-right:4px;font-weight:600}
+#bar{position:fixed;top:0;left:0;height:3px;background:var(--orange);width:0;z-index:50}
+/* plan */
+.plan{list-style:none;padding:0;margin:0;max-width:760px}
+.plan a{display:flex;gap:8px;align-items:baseline;color:var(--ink);text-decoration:none;padding:9px 0;font-size:18px}
+.plan a:hover .t{color:var(--blue)}
+.plan .dots{flex:1;border-bottom:2px dotted var(--grey);transform:translateY(-5px);min-width:20px}
+.plan .pg{font-variant-numeric:tabular-nums;color:var(--mute)}
+/* tables */
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.cap{font-size:15px;margin:18px 0 6px}.cap b{font-weight:700}.cap i{color:var(--ink)}
+.src{font-size:14px;color:var(--mute);font-style:italic;margin:6px 0 0}
+/* bars */
+.bars .row{display:grid;grid-template-columns:12em minmax(0,1fr) 5.5em;gap:10px;align-items:center;margin:8px 0;font-size:15px}
+.bars .bar{height:22px;border-radius:4px;transform-origin:left;transition:width .7s cubic-bezier(.2,.7,.2,1)}
+.bars .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:600px){.bars .row{grid-template-columns:minmax(0,1fr) auto}.bars .row .track{grid-column:1/-1;grid-row:2}}
+.grow .bar{animation:grow 1s cubic-bezier(.2,.7,.2,1) both}
+.grow .row:nth-child(2) .bar{animation-delay:.08s}.grow .row:nth-child(3) .bar{animation-delay:.16s}.grow .row:nth-child(4) .bar{animation-delay:.24s}.grow .row:nth-child(5) .bar{animation-delay:.32s}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+/* concepts */
+.cards4 .card{border:1px solid var(--rule);border-radius:10px;padding:16px;background:var(--bg)}
+.card .tag{display:inline-block;font-weight:700;font-size:14px;color:#fff;border-radius:6px;padding:2px 8px;margin-bottom:8px}
+.card dl{margin:0;font-size:15px}.card dt{color:var(--mute);font-size:13px;margin-top:6px}.card dd{margin:0}
+.esia{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.esia div{border-radius:8px;padding:12px;background:var(--bg);border:1px solid var(--rule);font-size:15px}
+.esia b{display:block;font-family:Spectral,serif;font-size:22px}
+.esia div.on{border-color:var(--blue);box-shadow:inset 0 -4px 0 var(--blue)}
+@media(max-width:600px){.esia{grid-template-columns:1fr 1fr}}
+/* framework route */
+.route{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin-top:20px;position:relative}
+.route button{font:inherit;text-align:left;background:transparent;border:0;color:var(--ink);cursor:pointer;padding:22px 12px 8px 0;border-top:4px solid var(--rule);position:relative}
+.route button::before{content:"";position:absolute;top:-12px;left:0;width:20px;height:20px;border-radius:50%;background:var(--bg);border:4px solid var(--rule);transition:border-color .3s,background .3s}
+.route button.done{border-top-color:var(--blue)}
+.route button.done::before{border-color:var(--blue)}
+.route button[aria-pressed=true]::before{background:var(--blue);border-color:var(--blue);transform:scale(1.15)}
+.route b{display:block;font-family:Spectral,serif;font-size:20px}
+.route span{font-size:14px;color:var(--mute)}
+@media(max-width:860px){.route{grid-template-columns:1fr 1fr 1fr}.route button{border-top-width:4px;margin-top:18px}}
+@media(max-width:520px){.route{grid-template-columns:1fr 1fr}}
+.stage{margin-top:16px;min-height:96px}
+/* model */
+.ctl{display:grid;gap:14px}
+.ctl label{display:flex;justify-content:space-between;gap:10px;font-size:15px;font-weight:600}
+.ctl output{font-variant-numeric:tabular-nums;color:var(--blue);white-space:nowrap}
+input[type=range]{width:100%;min-height:36px;accent-color:var(--blue)}
+.colbars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end;height:220px;border-bottom:1px solid var(--mute);padding-top:24px}
+.colbars div{position:relative;border-radius:4px 4px 0 0;transition:height .7s cubic-bezier(.2,.7,.2,1)}
+.colbars div span{position:absolute;top:-22px;left:0;right:0;text-align:center;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.collab{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;font-size:13px;color:var(--mute);text-align:center;margin-top:6px}
+.twofig{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+@media(max-width:600px){.twofig{grid-template-columns:1fr}}
+tr.hl td{background:color-mix(in srgb,var(--blue) 8%,transparent)}
+/* cases */
+.case{border:1px solid var(--rule);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:6px;background:var(--bg)}
+.case .who{font-size:14px;color:var(--mute)}
+.big{font-family:Spectral,serif;font-weight:600;font-size:clamp(36px,4.4vw,52px);line-height:1;color:var(--blue);font-variant-numeric:tabular-nums;white-space:nowrap}
+.case p{margin:0;font-size:16px}
+/* risks */
+.dark{background:var(--deep);color:#fff}
+.dark p,.dark li{color:#e3e5ff}
+.dark h2,.dark h3{color:#fff}
+.dark .sec{color:#c7ccff}
+.ring{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.ring svg{width:120px;height:120px;flex:none}
+.ring circle{fill:none;stroke-width:12}
+.ring .arc{stroke:var(--orange);stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset 1.4s cubic-bezier(.2,.7,.2,1)}
+.ring b{font-family:Spectral,serif;font-size:clamp(30px,3.6vw,42px);display:block;line-height:1;color:#fff}
+.verdict{font-family:Spectral,serif;font-size:clamp(24px,3vw,32px);font-weight:600;line-height:1.15;margin:4px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.chips button{font:inherit;font-size:14px;min-height:40px;padding:0 12px;border:1px solid var(--rule);border-radius:99px;background:var(--bg);color:var(--ink);cursor:pointer}
+.chips button[aria-pressed=true]{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,var(--bg));font-weight:600}
+#dot{transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+/* gantt */
+.gantt{display:grid;gap:8px;margin-top:12px}
+.gantt .gr{display:grid;grid-template-columns:minmax(0,16em) minmax(0,1fr);gap:12px;align-items:center;font-size:15px}
+.gantt .tr{position:relative;height:30px;background:repeating-linear-gradient(90deg,var(--rule) 0 1px,transparent 1px calc(100%/12))}
+.gantt .gb{position:absolute;top:4px;bottom:4px;border-radius:5px;background:var(--blue);color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden;transform-origin:left}
+.gantt.go .gb{animation:grow .9s cubic-bezier(.2,.7,.2,1) both}
+.gax{display:grid;grid-template-columns:minmax(0,16em) minmax(0,1fr);gap:12px;font-size:13px;color:var(--mute)}
+.gax div:last-child{display:flex;justify-content:space-between}
+@media(max-width:600px){.gantt .gr,.gax{grid-template-columns:minmax(0,1fr)}.gax div:first-child{display:none}}
+.find{list-style:none;padding:0;margin:0;counter-reset:f}
+.find li{padding:12px 0 12px 46px;border-bottom:1px solid var(--rule);position:relative;counter-increment:f}
+.find li::before{content:counter(f);position:absolute;left:0;top:10px;width:32px;height:32px;border-radius:50%;background:var(--blue);color:#fff;font-weight:700;display:grid;place-items:center;font-size:15px}
+.find li:last-child{border:0}
+.refs{font-size:15px;padding-left:1.4em}
+.refs li{margin-bottom:6px;max-width:none}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.present-bar{position:fixed;bottom:14px;right:14px;z-index:40;display:none;gap:6px;align-items:center;background:var(--ink);color:var(--bg);padding:6px 8px 6px 14px;border-radius:99px;font-size:14px}
+.present-bar button{font:inherit;font-size:14px;min-height:36px;border:0;border-radius:99px;padding:0 12px;cursor:pointer;background:var(--bg);color:var(--ink)}
+body.present .present-bar{display:flex}
+body.present .topbar{display:none}
+body.present .slide{min-height:100svh;display:grid;align-content:center}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);font-weight:600;color:var(--mute);flex:none;max-width:45%;text-align:left}}
+@media(prefers-reduced-motion:reduce){.grow .bar,.gantt.go .gb{animation:none}.bars .bar,.colbars div,.ring .arc,#dot,.st circle.c,.st .ic{transition:none}}
+@media print{.topbar,.present-bar,.btns,#bar{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div id="bar" aria-hidden="true"></div>
+<header class="band slide" id="top"><div class="wrap top">
+<div>
+<p class="sec">UNEC Business School · MBA Program · project work</p>
+<h1>Business process redesign and automation using RPA and artificial intelligence</h1>
+<p class="lede">Robots and AI pay off when the process is redesigned first. In our model, redesign alone saves more than robots on the old process, and the two together save 85% of staff time.</p>
+</div>
+<div>
+<dl class="facts">
+<dt>University</dt><dd>Azerbaijan State University of Economics (UNEC)</dd>
+<dt>Students</dt><dd>Fidan Talibova, Zakiyya Aliyeva, Ruslan Mammadli, Aykhan Hamidli</dd>
+<dt>Semester</dt><dd>2026/2027, autumn · Course II · Group E27-120-25</dd>
+</dl>
+<div class="btns"><a class="btn pri" href="#plan">Read the project</a><button class="btn" id="pon">Present full-screen</button></div>
+</div>
+</div></header>
+
+<section class="band mapband slide" id="map" aria-label="Invoice process map"><div class="wrap">
+<div class="maphead">
+<h3 style="margin:0">Figure 2 · One supplier invoice, four ways of handling it</h3>
+<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+<div class="seg" role="group" aria-label="Scenario" id="scseg"></div>
+<button class="btn" id="play" aria-label="Pause the scenario tour">❚❚ Pause</button>
+</div>
+</div>
+<div class="fig" id="mapfig"><svg role="img" aria-label="The invoice process as a route of nine steps, coloured by who does each step"></svg></div>
+<div class="leg"><span><i style="background:var(--grey)"></i>manual work</span><span><i style="background:var(--red)"></i>waste</span><span><i style="background:var(--blue)"></i>software robot (RPA)</span><span><i style="background:var(--orange)"></i>AI + human check</span><span><i style="background:var(--ink)"></i>human decision</span><span><i style="border:2px dashed var(--grey);background:transparent"></i>step removed</span></div>
+<p class="scnote" id="scnote" aria-live="polite"></p>
+<div class="tiles" id="kpi"></div>
+<p class="sub" style="margin-top:10px">Authors' illustrative model of a mid-sized Baku distributor, 3,000 invoices a month. Change the assumptions in <a href="#s3">section 3</a>.</p>
+</div></section>
+
+<div class="topbar"><nav class="scroll" aria-label="Sections" id="nav">
+<a href="#plan">Plan</a><a href="#intro">Introduction</a><a href="#s1"><b>1</b>Theory</a><a href="#s2"><b>2</b>Design</a><a href="#s3"><b>3</b>Applied case</a><a href="#s4"><b>4</b>Azerbaijan</a><a href="#s5"><b>5</b>Risks</a><a href="#end">Conclusions</a><a href="#refs">References</a>
+<button class="btn" id="pon2" style="min-height:36px;margin-left:auto;flex:none">Present</button>
+</nav></div>
+
+<section class="band slide" id="plan"><div class="wrap g2">
+<div>
+<h2>Plan</h2>
+<ol class="plan" id="planlist"></ol>
+<p class="sub" style="margin-top:12px">Page numbers refer to the Word version of the project.</p>
+</div>
+<div class="panel">
+<h3>The project in one paragraph</h3>
+<p>Azerbaijani companies are buying automation, but value comes from changing the work, not only the tools. We compare BPR, RPA and AI, propose a six-stage framework, model an invoice process in four scenarios, review evidence from ABB, Birbank, Kapital Bank and ASAN xidmət, and finish with a selection matrix and a 12-month roadmap.</p>
+<div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(8em,1fr))">
+<div><b class="cnt" data-to="85" data-suf="%">85%</b><span>staff time saved, redesign + RPA + AI</span></div>
+<div><b class="cnt" data-to="131">131</b><span>processes automated at ABB</span></div>
+<div><b class="cnt" data-to="93000">93,000</b><span>hours saved at Birbank, 2025</span></div>
+</div>
+</div>
+</div></section>
+
+<section class="band ruled slide" id="intro"><div class="wrap">
+<span class="sec">Introduction</span>
+<h2>Companies buy automation, but few see the profit</h2>
+<div class="g2">
+<div>
+<p>Fortune Business Insights values the global RPA market at USD 22.6 billion in 2025 and USD 27.2 billion in 2026, and Gartner expects 40% of enterprise applications to include task-specific AI agents by 2026, up from under 5% in 2025. Yet in McKinsey's 2025 survey only 39% of companies could link any EBIT impact to AI, mostly below 5% of EBIT, and in 2026 the share of "AI high performers" stayed at about 6%.</p>
+<p><b>Research problem.</b> Companies automate existing processes without changing them, and so capture only part of the value. In 1990 Hammer told managers not to automate old processes but to "obliterate" work that adds no value. Does this lesson apply to RPA and AI?</p>
+<p><b>Objective.</b> To show how BPR, RPA and AI complement each other, in which order to apply them, and what this means for companies in Azerbaijan.</p>
+</div>
+<div>
+<div class="panel">
+<h3>Research questions</h3>
+<ol class="find">
+<li><b>RQ1.</b> How do BPR, RPA and AI differ, and how do they complement each other?</li>
+<li><b>RQ2.</b> Does redesigning a process before automating it change the result?</li>
+<li><b>RQ3.</b> What do Azerbaijani organisations show about adoption, and which risks must be managed?</li>
+</ol>
+</div>
+<p class="sub" style="margin-top:12px"><b>Relevance:</b> current statistics, four Azerbaijani cases, our own cost model, and a practical selection matrix and roadmap a company can apply directly.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band ruled slide" id="s1"><div class="wrap">
+<span class="sec">1 · Theoretical basis</span>
+<h2>BPR decides the work; RPA follows rules; AI reads and judges</h2>
+<p>Hammer and Champy (1993) define reengineering as the fundamental rethinking and radical redesign of processes for dramatic gains in cost, quality, service and speed. Davenport and Short (1990) saw IT as the enabler of new designs, not a way to speed up old ones. RPA software robots work through the user interface of existing systems, a lightweight "outside-in" approach (van der Aalst et al., 2018); 74% of organisations in Deloitte's 2022 survey were already implementing it. AI adds reading, language and prediction; with RPA and workflow it forms intelligent automation, and agentic AI now plans multi-step tasks itself.</p>
+<p class="cap"><b>Table 1.</b> <i>Comparison of the four approaches</i></p>
+<div class="g4 cards4" id="t1"></div>
+<p class="src">Source: compiled by the authors from Hammer and Champy (1993), Dumas et al. (2018), van der Aalst et al. (2018).</p>
+<div class="g2" style="margin-top:28px">
+<div>
+<h3>The ESIA rule: automate last</h3>
+<p>Eliminate non-value-adding steps, simplify what remains, integrate hand-offs, and only then automate (Peppard and Rowland, 1995).</p>
+<div class="esia" id="esia"><div><b>Eliminate</b>print, stamp, file</div><div><b>Simplify</b>one approval rule</div><div><b>Integrate</b>e-invoice into ERP</div><div><b>Automate</b>bots + AI</div></div>
+</div>
+<div>
+<p class="cap" style="margin-top:0"><b>Figure 1.</b> <i>Estimates of the global RPA market in 2025, USD billion</i></p>
+<div class="bars" id="mkt"></div>
+<p class="src">Sources: Precedence Research, Fortune Business Insights, IMARC, Grand View Research, MMR Statistics (2025). Estimates differ by almost eight times because some count only licences, others include services.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band ruled slide" id="s2"><div class="wrap">
+<span class="sec">2 · Research design and integrated framework</span>
+<h2>Six stages, with redesign before any robot</h2>
+<p>The project is <b>qualitative and exploratory</b> and uses secondary data: academic literature, industry surveys and forecasts (Gartner, McKinsey, Deloitte, EY), four published Azerbaijani cases and a deterministic cost model built from stated assumptions. The model shows the logic; it is not a measurement of a real company. RPA copies the process it is given, so the order of stages matters.</p>
+<div class="route" id="route" role="group" aria-label="Framework stages"></div>
+<div class="panel stage" id="stage" aria-live="polite"></div>
+</div></section>
+
+<section class="band ruled slide" id="s3"><div class="wrap">
+<span class="sec">3 · Applied case: supplier-invoice processing</span>
+<h2 id="mhead">Redesign alone beats automating the old process</h2>
+<p>An accounts-payable team in a mid-sized Baku distributor: nine steps, 28 minutes of staff time per invoice, 5.5 days of waiting, 6% of invoices corrected. Printing, chasing and filing add no value. Move the sliders; the table, both charts and the process map at the top recalculate.</p>
+<div class="g2">
+<div class="panel ctl">
+<div><label for="vol">Invoices per month <output id="volv"></output></label><input type="range" id="vol" min="500" max="10000" step="500" value="3000"></div>
+<div><label for="rate">Staff cost per hour, AZN <output id="ratev"></output></label><input type="range" id="rate" min="4" max="20" step="0.5" value="8.5"></div>
+<div><label for="un">Invoices on paper or scanned <output id="unv"></output></label><input type="range" id="un" min="0" max="100" step="5" value="40"></div>
+<button class="btn" id="reset" style="justify-self:start">Back to the project's assumptions</button>
+<p id="mtxt" style="margin:0"></p>
+</div>
+<div>
+<p class="cap" style="margin-top:0"><b>Figure 3.</b> <i>Staff hours and cycle time by scenario</i></p>
+<div class="twofig">
+<div><div class="sub">Staff hours per month</div><div class="colbars" id="cbh"></div><div class="collab" id="cbl1"></div></div>
+<div><div class="sub">Invoice cycle time, days</div><div class="colbars" id="cbd"></div><div class="collab" id="cbl2"></div></div>
+</div>
+<p class="src">Source: calculated by the authors.</p>
+</div>
+</div>
+<p class="cap"><b>Table 2.</b> <i>Results of the cost model</i></p>
+<div class="scroll"><table id="ctab"><thead><tr><th>Measure</th><th class="r">As-is</th><th class="r">A: RPA on as-is</th><th class="r">B: Redesign only</th><th class="r">C: Redesign + RPA + AI</th></tr></thead><tbody></tbody></table></div>
+<p class="src">One FTE = 140 productive hours a month. Times and costs are estimates for illustration, not company data.</p>
+<details class="panel" style="margin-top:14px"><summary>Scenario assumptions</summary>
+<p><b>A, RPA on the as-is process:</b> bots key and match digital invoices, send reminders and schedule payments; paper, stamping, filing and email approvals remain. Software 1,800 AZN/month, set-up 25,000 AZN.</p>
+<p><b>B, redesign only:</b> suppliers move to e-invoices (paper share halves), printing and filing are eliminated, approvals move to a workflow with an automatic limit; typing stays manual. 600 AZN/month, set-up 15,000 AZN.</p>
+<p><b>C, redesign + RPA + AI:</b> as B, plus document AI reads paper invoices (10% need a human check), bots post and match, people decide approvals and flagged exceptions. 2,400 AZN/month plus 0.12 AZN per invoice, set-up 45,000 AZN.</p>
+</details>
+</div></section>
+
+<section class="band ruled slide" id="s4"><div class="wrap">
+<span class="sec">4 · Evidence from Azerbaijan</span>
+<h2>Banks are scaling automation; the state showed the redesign first</h2>
+<div class="g3" id="cases"></div>
+<p class="cap"><b>Table 3.</b> <i>Automation results reported by Azerbaijani organisations</i></p>
+<div class="scroll"><table class="stack"><thead><tr><th>Organisation</th><th>What was done</th><th>Reported result</th></tr></thead><tbody>
+<tr><td>ABB</td><td>RPA programme on UiPath since 2024; team of 7; AI for HR shortlisting</td><td>131 processes, 101,259 automated hours; card reconciliation from 4 staff × 4 h a day to 10–15 min</td></tr>
+<tr><td>ABB, AI</td><td>180+ AI models in 86 use cases; voice assistants</td><td>≈90% paperless operations; AZN 50 m value in 3 years (bank-reported)</td></tr>
+<tr><td>Birbank</td><td>RPA in 8 departments; AI agents in chat</td><td>46 processes, 93,000 hours saved in 2025; automated chat share 40% → 70%</td></tr>
+<tr><td>Kapital Bank</td><td>BPM platform ELMA365 for front and back office</td><td>95 processes; ≈240,000 transactions a week</td></tr>
+</tbody></table></div>
+<p class="src">Source: UiPath (2025), Euronews (2026, partner content), Trend.az (2026), ELMA365 case study. Figures are reported by the organisations and not independently audited.</p>
+<div class="panel" style="margin-top:16px"><p>The cases follow the framework. ASAN xidmət (2012) redesigned public services around the citizen without robots and won a UN Public Service Award in 2015. Kapital Bank first standardised processes on a BPM platform; ABB started with visible, repetitive processes, showed bots side by side with staff to reduce fear of job loss, and plans a centre of excellence. Veliyeva (2021) argues that robotisation in Azerbaijani banks must come with a revision of working methods.</p></div>
+</div></section>
+
+<section class="band dark slide" id="s5"><div class="wrap">
+<span class="sec">5 · Risks and selection of processes</span>
+<h2>Why automation projects fail</h2>
+<div class="g2">
+<div class="ring" id="rings"></div>
+<div><p>Main causes: choosing the wrong process, treating automation as an IT project, fragile bots without monitoring, over-trust in AI outputs and employee resistance. Gartner also warns of "agent washing" and counts only about 130 genuine agentic AI vendors among thousands.</p></div>
+</div>
+</div></section>
+<section class="band slide" id="matrix"><div class="wrap">
+<p class="cap" style="margin-top:0"><b>Table 4.</b> <i>Matrix for selecting the automation approach (interactive)</i></p>
+<h2>Which tool fits which process?</h2>
+<p>Two questions decide most cases: are the rules clear and stable, and does the work need reading or judgement? Pick an example or score your own process.</p>
+<div class="chips" id="pre"></div>
+<div class="g2">
+<div class="panel ctl" id="crit"></div>
+<div>
+<div class="fig" id="fitfig" style="min-height:330px"><svg role="img" aria-label="Selection matrix: rule clarity against need for judgement"></svg></div>
+<p class="sub" style="margin:6px 0 4px">Right = clear, stable rules. Up = unstructured input or judgement. Bigger dot = higher volume.</p>
+<div class="verdict" id="verd"></div>
+<p id="vtxt" style="margin:0"></p>
+</div>
+</div>
+<p class="src">Source: developed by the authors; low-volume processes should be simplified rather than automated.</p>
+</div></section>
+
+<section class="band ruled slide" id="end"><div class="wrap">
+<span class="sec">Conclusions and recommendations</span>
+<h2>Automation is the last step of redesign, not a substitute for it</h2>
+<div class="g2">
+<ol class="find">
+<li><b>BPR, RPA and AI are layers of one change (RQ1).</b> Redesign decides what work exists, RPA executes stable rules, AI handles documents, language and judgement.</li>
+<li><b>Redesign before automation (RQ2).</b> <span id="c2">Redesign alone saved more than robots on the old process (45% vs 38%); the combination saved 85% and cut the cycle from 5.5 days to one.</span></li>
+<li><b>Azerbaijan is scaling automation (RQ3).</b> ABB and Birbank report about 100,000 automated or saved hours each; success depends on leadership, visible first processes and early governance.</li>
+</ol>
+<div class="panel"><h3>Limitations and further research</h3><p>Secondary data and organisation-reported figures; the cost model rests on assumptions, so its percentages show direction rather than exact savings. Next: test the model with time-and-motion data from a Baku company and survey Azerbaijani firms on automation maturity.</p></div>
+</div>
+<h3 style="margin-top:30px">Recommendations: a 12-month roadmap for a mid-sized Azerbaijani company</h3>
+<div class="gantt" id="gantt"></div>
+<div class="gax"><div></div><div><span>Month 1</span><span>3</span><span>6</span><span>9</span><span>12</span></div></div>
+</div></section>
+
+<section class="band ruled" id="refs"><div class="wrap">
+<h2>References</h2>
+<ol class="refs">
+<li>Davenport, T. H. and Short, J. E. (1990). The new industrial engineering: Information technology and business process redesign. <i>Sloan Management Review, 31</i>(4), 11–27.</li>
+<li>Deloitte (2022). <a href="https://www.deloitte.com/us/en/insights/topics/talent/intelligent-automation-2022-survey-results.html">Intelligent automation survey 2022</a>.</li>
+<li>Dumas, M., La Rosa, M., Mendling, J. and Reijers, H. A. (2018). <i>Fundamentals of Business Process Management</i> (2nd ed.). Springer.</li>
+<li>ELMA365 (n.d.). <a href="https://www.casestudies.com/company/elma365/case-study/automation-of-front-and-back-office-processes-of-the-largest-bank-in-azerbaijan">Kapital Bank: automation of front and back office processes</a>.</li>
+<li>Euronews (2026, 27 July). <a href="https://www.euronews.com/2026/07/27/how-abb-bank-is-integrating-ai-across-banking-operations-in-central-asia-and-the-caucasus">How ABB Bank is integrating AI across banking operations</a>. Partner content.</li>
+<li>EY (2019). RPA failure rates, cited in <a href="https://www.raconteur.net/technology/rpa-failures">Raconteur, "RPA failures"</a>.</li>
+<li>Fortune Business Insights (2025). <a href="https://www.fortunebusinessinsights.com/pt/robotic-process-automation-rpa-market-102042">Robotic Process Automation Market</a>.</li>
+<li>Gartner (2025, 25 June). <a href="https://www.gartner.com/en/newsroom/press-releases/2025-06-25-gartner-predicts-over-40-percent-of-agentic-ai-projects-will-be-canceled-by-end-of-2027">Over 40% of agentic AI projects will be canceled by end of 2027</a>.</li>
+<li>Gartner (2025, 26 August). <a href="https://www.gartner.com/en/newsroom/press-releases/2025-08-26-gartner-predicts-40-percent-of-enterprise-apps-will-feature-task-specific-ai-agents-by-2026-up-from-less-than-5-percent-in-2025">40% of enterprise apps will feature task-specific AI agents by 2026</a>.</li>
+<li>Grand View Research; IMARC Group; MMR Statistics; Precedence Research (2025). Robotic process automation market reports.</li>
+<li>Hammer, M. (1990). Reengineering work: Don't automate, obliterate. <i>Harvard Business Review, 68</i>(4), 104–112.</li>
+<li>Hammer, M. and Champy, J. (1993). <i>Reengineering the Corporation</i>. HarperBusiness.</li>
+<li>McKinsey &amp; Company (2025). <a href="https://www.mckinsey.com/capabilities/quantumblack/our-insights/the-state-of-ai-2025">The state of AI in 2025</a>; (2026) <a href="https://www.mckinsey.com/capabilities/quantumblack/our-insights/the-state-of-ai">The state of AI in 2026</a>.</li>
+<li>Peppard, J. and Rowland, P. (1995). <i>The Essence of Business Process Re-engineering</i>. Prentice Hall.</li>
+<li>Trend.az (2026, 22 April). <a href="https://www.trend.az/business/4177472.html">Azerbaijan's Birbank sees strong growth in customer inquiry processing</a>.</li>
+<li>UiPath (2025). <a href="https://www.uipath.com/resources/automation-case-studies/abb-bank-modernizes-banking-workforce-with-automation">How Bank ABB is building a modern banking workforce through automation</a>.</li>
+<li>United Nations (2015). <a href="https://publicadministration.un.org/unpsa/innovation-hub/Winners/2015-Winners/ASAN-Service">UN Public Service Awards: ASAN Service</a>.</li>
+<li>van der Aalst, W. M. P., Bichler, M. and Heinzl, A. (2018). Robotic process automation. <i>Business &amp; Information Systems Engineering, 60</i>(4), 269–272.</li>
+<li>Veliyeva, Y. F. (2021). Prospects for the development of the banking sector of Azerbaijan. <i>Finance: Theory and Practice, 25</i>(1), 120–129.</li>
+</ol>
+<p class="sub" style="margin-top:18px">UNEC Business School, MBA Program · Fidan Talibova, Zakiyya Aliyeva, Ruslan Mammadli, Aykhan Hamidli · Baku 2026</p>
+</div></section>
+
+<div class="present-bar" id="pbar"><span id="pcount"></span><button id="pprev" aria-label="Previous">←</button><button id="pnext" aria-label="Next">→</button><button id="poff">Exit</button></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=(n,d=0)=>n.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d});
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const NS='http://www.w3.org/2000/svg';
+function tween(el,to,f){const from=el._v??to;el._v=to;if(reduce||from===to){el.textContent=f(to);return;}const t0=performance.now(),d=650;cancelAnimationFrame(el._r);const step=t=>{const k=Math.min(1,(t-t0)/d),e=1-(1-k)**3;el.textContent=f(from+(to-from)*e);if(k<1)el._r=requestAnimationFrame(step);};el._r=requestAnimationFrame(step);}
+/* ---------- model ---------- */
+const SHORT=['As-is','A: RPA only','B: Redesign','C: Redesign+RPA+AI'];
+const COLS=['var(--grey)','var(--blue)','var(--dg)','var(--orange)'];
+const NAMES=['Receive invoice','Print & stamp','Key into ERP','Match to PO','Approval','Chase approvals','Fix exceptions','Schedule payment','File paper'];
+const NOTE=['As-is: nine steps, all by hand. Printing, chasing and filing add nothing; each invoice waits about 5.5 days.',
+'A: robots type and match digital invoices, but they keep the old design: paper is still printed, stamped and filed, approvals still travel by email.',
+'B: no robots. Printing and filing are eliminated, approvals move into a workflow with an automatic limit, suppliers send e-invoices. People still type.',
+'C: the redesigned process with robots for posting, matching and payment, AI reading paper invoices, and people deciding approvals and flagged exceptions.'];
+const D={vol:3000,rate:8.5,un:40};const S={sc:0,vol:3000,rate:8.5,un:40};
+function steps(sc,u){const ue=u*.5;
+ if(sc===0)return[[2,'m'],[2,'w'],[6,'m'],[5,'m'],[2,'m'],[3,'w'],[4,'m'],[2,'m'],[2,'w']];
+ if(sc===1)return[[.5+1.5*u,'r'],[2,'w'],[6*u,'r'],[.5+4.5*u,'r'],[2,'m'],[1,'r'],[4,'m'],[.5,'r'],[2,'w']];
+ if(sc===2)return[[1,'m'],[0,'x'],[5,'m'],[4,'m'],[1,'m'],[.5,'m'],[3,'m'],[1,'m'],[0,'x']];
+ return[[.2,'r'],[0,'x'],[.5+6*ue*.1,'a'],[.7,'r'],[.5,'h'],[0,'x'],[2,'h'],[.2,'r'],[0,'x']];}
+function calc(sc){const u=S.un/100,st=steps(sc,u),min=st.reduce((a,b)=>a+b[0],0),hours=S.vol*min/60;
+ const plat=[0,1800,600,2400+.12*S.vol][sc],setup=[0,25000,15000,45000][sc];
+ return{st,min,hours,fte:hours/140,cost:hours*S.rate+plat,setup,days:[5.5,3.7,2.5,1.0][sc],err:[6,1+5*u,4,1.5][sc]};}
+const COL={m:'var(--grey)',w:'var(--red)',r:'var(--blue)',a:'var(--orange)',h:'var(--ink)',x:'var(--panel)'};
+const WHO={m:'manual',w:'waste',r:'robot',a:'AI + check',h:'human decision',x:'removed'};
+const ICONS={
+ m:'<circle cx="0" cy="-5" r="5"/><path d="M-9 11 C-9 2 9 2 9 11Z"/>',
+ w:'<path d="M-7-7L7 7M7-7L-7 7" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>',
+ r:'<rect x="-10" y="-7" width="20" height="15" rx="4"/><rect x="-1.5" y="-13" width="3" height="6"/><circle cx="-4" cy="0" r="2.4" fill="var(--blue)"/><circle cx="4" cy="0" r="2.4" fill="var(--blue)"/>',
+ a:'<path d="M0-12 C2-3 3-2 12 0 C3 2 2 3 0 12 C-2 3-3 2-12 0 C-3-2-2-3 0-12Z"/>',
+ h:'<circle cx="0" cy="-5" r="5"/><path d="M-9 11 C-9 2 9 2 9 11Z"/>'};
+/* ---------- process map: built once per size, then morphed ---------- */
+const mapS=$('mapfig').querySelector('svg');let M=null;
+function buildMap(){const W=mapS.clientWidth,narrow=W<640,n=9,box=$('mapfig');
+ const wantH=narrow?n*54+30:250;if(Math.abs(box.offsetHeight-wantH)>2)box.style.height=wantH+'px';
+ const H=mapS.clientHeight;const R=narrow?17:Math.min(24,(W/n)*.26);
+ const pts=NAMES.map((_,i)=>narrow?[34,30+i*54]:[56+i*(W-112)/(n-1),H*.4]);
+ let h=`<path d="M${pts.map(p=>p.join(' ')).join(' L')}" stroke="var(--rule)" stroke-width="3" fill="none"/><path id="live" stroke="var(--ink)" stroke-width="3" fill="none" style="transition:d .6s"/>`;
+ pts.forEach(([x,y],i)=>{h+=`<g class="st" id="st${i}"><circle class="c" cx="${x}" cy="${y}" r="${R}" stroke-width="2"/>`;
+  for(const k in ICONS)h+=`<g class="ic" data-k="${k}" transform="translate(${x} ${y}) scale(${R/22})" fill="${k==='h'?'var(--bg)':'#fff'}" style="opacity:0">${ICONS[k]}</g>`;
+  if(narrow)h+=`<text class="nm" x="${x+R+12}" y="${y-2}">${NAMES[i]}</text><text class="mt" x="${x+R+12}" y="${y+16}" font-size="13" fill="var(--mute)"></text>`;
+  else{const w=NAMES[i].split(' '),l1=w.length>2?w.slice(0,2).join(' '):w[0],l2=w.length>2?w.slice(2).join(' '):w.slice(1).join(' ');
+   h+=`<text class="mn" x="${x}" y="${y-R-12}" text-anchor="middle" font-weight="600"></text><text class="nm" x="${x}" y="${y+R+22}" text-anchor="middle">${l1}</text><text class="nm" x="${x}" y="${y+R+40}" text-anchor="middle">${l2}</text><text class="mt" x="${x}" y="${y+R+58}" text-anchor="middle" font-size="13" fill="var(--mute)"></text>`;}
+  h+='</g>';});
+ h+='<g id="tok"></g>';mapS.innerHTML=h;M={pts,narrow};updateMap();}
+function updateMap(){if(!M)return;const r=calc(S.sc),st=r.st;
+ st.forEach(([mins,t],i)=>{const g=$('st'+i),c=g.querySelector('circle.c'),gone=t==='x';g.classList.toggle('gone',gone);
+  c.style.fill=COL[t];c.style.stroke=gone?'var(--grey)':(t==='h'?'var(--ink)':'transparent');c.setAttribute('stroke-dasharray',gone?'4 4':'none');
+  for(const ic of g.querySelectorAll('.ic'))ic.style.opacity=ic.dataset.k===t?1:0;
+  const mt=gone?'removed':fmt(mins,mins%1?1:0)+' min';
+  if(M.narrow)g.querySelector('.mt').textContent=mt+' · '+WHO[t];else{g.querySelector('.mn').textContent=gone?'':mt;g.querySelector('.mt').textContent=WHO[t];}});
+ const lp='M'+M.pts.filter((p,i)=>st[i][1]!=='x').map(p=>p.join(' ')).join(' L');$('live').setAttribute('d',lp);
+ $('tok').innerHTML=reduce?'':`<circle r="8" fill="var(--orange)" stroke="var(--bg)" stroke-width="2.5"><animateMotion dur="${(1.4+r.days*.9).toFixed(1)}s" repeatCount="indefinite" path="${lp}"/></circle>`;
+ $('scnote').textContent=NOTE[S.sc];kpis();}
+const roMap=new ResizeObserver(()=>buildMap());roMap.observe(mapS);
+function kpis(){const b=calc(0),r=calc(S.sc),sav=b.cost-r.cost,pay=S.sc&&sav>0?r.setup/sav:0;
+ const ch=(v,base)=>S.sc?`${v<base?'−':'+'}${fmt(Math.abs(1-v/base)*100)}% vs today`:'baseline';
+ const K=[[r.min,v=>fmt(v,1)+' min','staff time per invoice',ch(r.min,b.min)],[r.days,v=>fmt(v,1)+' days','invoice cycle time',ch(r.days,b.days)],[r.fte,v=>fmt(v,1),'full-time staff needed',ch(r.fte,b.fte)],[r.cost,v=>fmt(v)+' ₼','monthly cost incl. software',ch(r.cost,b.cost)],[pay,v=>S.sc?(v?fmt(v,1)+' months':'never'):'–','payback of set-up',S.sc?'set-up '+fmt(r.setup)+' ₼':'no investment']];
+ if(!$('kpi').children.length)$('kpi').innerHTML=K.map((k,i)=>`<div><b id="k${i}"></b><span>${k[2]}</span><em id="ke${i}"></em></div>`).join('');
+ K.forEach((k,i)=>{tween($('k'+i),k[0],k[1]);$('ke'+i).textContent=k[3];});}
+/* scenario buttons + auto tour */
+$('scseg').innerHTML=SHORT.map((s,i)=>`<button data-i="${i}" aria-pressed="${i===S.sc}">${s}<i class="prog"></i></button>`).join('');
+let auto=!reduce,tT=null,tStart=0;const TOUR=4200;
+function setSc(i){S.sc=i;for(const x of $('scseg').children)x.setAttribute('aria-pressed',+x.dataset.i===i);updateMap();}
+function tick(t){if(!auto)return;const k=(t-tStart)/TOUR;for(const b of $('scseg').children)b.querySelector('.prog').style.width=(+b.dataset.i===S.sc?Math.min(1,k)*100:0)+'%';
+ if(k>=1){tStart=t;setSc((S.sc+1)%4);}tT=requestAnimationFrame(tick);}
+function setAuto(on){auto=on;$('play').textContent=on?'❚❚ Pause':'▶ Play tour';$('play').setAttribute('aria-label',on?'Pause the scenario tour':'Play the scenario tour');cancelAnimationFrame(tT);for(const b of $('scseg').children)b.querySelector('.prog').style.width='0';if(on){tStart=performance.now();tT=requestAnimationFrame(tick);}}
+$('scseg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setAuto(false);setSc(+b.dataset.i);});
+$('play').addEventListener('click',()=>setAuto(!auto));
+/* ---------- section 3 model ---------- */
+$('cbl1').innerHTML=$('cbl2').innerHTML=['As-is','A: RPA','B: Redesign','C: All three'].map(s=>`<span>${s}</span>`).join('');
+$('cbh').innerHTML=$('cbd').innerHTML=COLS.map(c=>`<div style="background:${c};height:0"><span></span></div>`).join('');
+function model(){$('volv').textContent=fmt(S.vol);$('ratev').textContent=fmt(S.rate,1);$('unv').textContent=S.un+'%';
+ const R=[0,1,2,3].map(calc),mx=Math.max(...R.map(r=>r.hours));
+ [...$('cbh').children].forEach((d,i)=>{d.style.height=(R[i].hours/mx*100)+'%';tween(d.firstChild,R[i].hours,v=>fmt(v));});
+ [...$('cbd').children].forEach((d,i)=>{d.style.height=(R[i].days/5.5*100)+'%';d.firstChild.textContent=fmt(R[i].days,1);});
+ const red=i=>Math.round((1-R[i].hours/R[0].hours)*100);
+ $('mtxt').innerHTML=`Robots on the old process save <b>${red(1)}%</b> of staff time; redesign alone saves <b>${red(2)}%</b>; redesign + RPA + AI saves <b>${red(3)}%</b> and frees about <b>${fmt(R[0].fte-R[3].fte,1)}</b> of ${fmt(R[0].fte,1)} full-time staff.`;
+ $('mhead').textContent=red(2)>=red(1)?'Redesign alone beats automating the old process':'With mostly digital invoices, robots alone overtake redesign';
+ const rows=[['Staff time per invoice, min',r=>fmt(r.min,1)],['Staff hours per month',r=>fmt(r.hours)],['Full-time staff (FTE)',r=>fmt(r.fte,1)],['Cycle time, days',r=>fmt(r.days,1)],['Invoices needing correction',r=>fmt(r.err,1)+'%'],['Monthly cost, AZN',r=>fmt(r.cost)],['Monthly saving, AZN',(r,i)=>i?fmt(R[0].cost-r.cost):'–'],['Set-up cost, AZN',r=>fmt(r.setup)],['Payback, months',(r,i)=>{if(!i)return'–';const s=R[0].cost-r.cost;return s>0?fmt(r.setup/s,1):'never';}]];
+ $('ctab').tBodies[0].innerHTML=rows.map((rw,j)=>`<tr${j===1||j===8?' class="hl"':''}><td>${rw[0]}</td>${R.map((r,i)=>`<td class="r">${rw[1](r,i)}</td>`).join('')}</tr>`).join('');
+ const same=S.vol===D.vol&&S.rate===D.rate&&S.un===D.un;
+ $('c2').textContent=same?'Redesign alone saved more than robots on the old process (45% vs 38%); the combination saved 85% and cut the cycle from 5.5 days to one.':`With your settings: robots alone save ${red(1)}%, redesign alone ${red(2)}%, both together ${red(3)}%; the cycle falls from 5.5 days to one.`;
+ updateMap();}
+for(const k of ['vol','rate','un'])$(k).addEventListener('input',e=>{S[k]=+e.target.value;model();});
+$('reset').addEventListener('click',()=>{Object.assign(S,D);for(const k of ['vol','rate','un'])$(k).value=D[k];model();});
+/* ---------- plan ---------- */
+const PLAN=[['intro','Introduction',3],['s1','1. Theoretical basis: BPR, RPA and artificial intelligence',3],['s2','2. Research design and integrated framework',4],['s3','3. Applied case: redesigning supplier-invoice processing',5],['s4','4. Evidence from Azerbaijan',7],['s5','5. Risks and selection of processes for automation',7],['end','Conclusions and recommendations',8],['refs','References',9]];
+$('planlist').innerHTML=PLAN.map(p=>`<li><a href="#${p[0]}"><span class="t">${p[1]}</span><span class="dots"></span><span class="pg">${p[2]}</span></a></li>`).join('');
+/* ---------- table 1 cards ---------- */
+const T1=[['BPR','var(--ink)','The process itself: which steps exist, who does them','Process maps, ESIA, workshops','Radical, cross-functional, months'],['BPM','var(--dg)','Continuous measurement and improvement','BPM suites, workflow, process mining','Incremental, ongoing'],['RPA','var(--blue)','Who performs rule-based screen work','UiPath, Automation Anywhere, Power Automate','Weeks; works on top of old systems'],['AI','var(--orange)','Reading, language, prediction, judgement','Document AI, machine learning, chatbots, agents','Probabilistic; needs data and human checks']];
+$('t1').innerHTML=T1.map(t=>`<div class="card"><span class="tag" style="background:${t[1]}">${t[0]}</span><dl><dt>What it changes</dt><dd>${t[2]}</dd><dt>Typical tools</dt><dd>${t[3]}</dd><dt>Speed and scope</dt><dd>${t[4]}</dd></dl></div>`).join('');
+/* ESIA cycling highlight */
+let ei=0;const esia=[...$('esia').children];if(!reduce)setInterval(()=>{esia.forEach((d,i)=>d.classList.toggle('on',i===ei));ei=(ei+1)%4;},1300);else esia[0].classList.add('on');
+/* market bars */
+const MK=[['Precedence Research',28.31],['Fortune Business Insights',22.58],['IMARC Group',6.3],['Grand View Research',4.68],['MMR Statistics',3.6]];
+$('mkt').innerHTML=MK.map((m,i)=>`<div class="row"><span>${m[0]}</span><div class="track"><div class="bar" style="width:${m[1]/28.31*100}%;background:${i<2?'var(--grey)':'var(--blue)'}"></div></div><span class="v">${fmt(m[1],2)}</span></div>`).join('');
+/* ---------- framework route ---------- */
+const FW=[['Discover','Map the as-is process','Map the current process with the people who run it, or with process mining on system logs. Collect volumes, times and error rates as the baseline.'],['Redesign','Apply ESIA','Remove waste, reduce hand-offs and set clear decision rules such as approval limits. In the case: no printing, no paper filing, e-invoices.'],['Select','Score the steps','Rate each remaining step for RPA fit and need for AI with the selection matrix (Table 4). Start with high-volume, rule-based work.'],['Automate','Bots, AI, people','Bots for stable rules, AI for documents and language, people for decisions and flagged exceptions.'],['Govern','Control and monitor','Centre of excellence, security and audit controls, bot monitoring and maintenance budget.'],['Measure','Prove the value','Track cycle time, cost, error rate and the number of staff redeployed to higher-value work.']];
+$('route').innerHTML=FW.map((f,i)=>`<button data-i="${i}" aria-pressed="false"><b>${i+1} ${f[0]}</b><span>${f[1]}</span></button>`).join('');
+let fi=0,fAuto=!reduce;
+function setFw(i){fi=i;[...$('route').children].forEach((b,j)=>{b.setAttribute('aria-pressed',j===i);b.classList.toggle('done',j<=i);});$('stage').innerHTML=`<h3>${i+1}. ${FW[i][0]}</h3><p>${FW[i][2]}</p>`;}
+$('route').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fAuto=false;setFw(+b.dataset.i);});
+setFw(0);if(fAuto)setInterval(()=>{if(fAuto)setFw((fi+1)%6);},2600);
+/* ---------- cases ---------- */
+const CASES=[['ABB (International Bank of Azerbaijan)',101259,'','automated hours from 131 processes on UiPath since 2024. Card-clearing reconciliation fell from four staff × four hours a day to 10–15 minutes.','UiPath, 2025'],['Birbank (Kapital Bank group)',93000,'','hours of manual work saved in 2025 by automating 46 processes in 8 departments; automated chat share rose from 40% to 70%.','Trend.az, 2026'],['Kapital Bank, BPM platform',240000,'','transactions a week on ELMA365 across 95 processes: standardise and integrate before robots.','ELMA365'],['ABB, AI in operations',90,'%','paperless operations, with 180+ AI models in 86 use cases and human-in-the-loop controls (bank-reported).','Euronews, 2026, partner content'],['ASAN xidmət',2012,'','year one-stop public service centres opened: about ten state bodies under one roof; UN Public Service Award 2015.','UN; ASAN'],['Automation adoption',74,'%','of organisations were implementing RPA in Deloitte\'s 2022 survey of 479 executives.','Deloitte, 2022']];
+$('cases').innerHTML=CASES.map((c,i)=>`<div class="case"><span class="who">${c[0]}</span><span class="big cnt" data-to="${c[1]}" data-suf="${c[2]}" ${c[1]===2012?'data-plain="1"':''}>${c[1]===2012?'2012':fmt(c[1])+c[2]}</span><p>${c[3]}</p><span class="who">Source: ${c[4]}</span></div>`).join('');
+/* ---------- risk rings ---------- */
+const RING=[[50,'30–50%','of initial RPA projects fail (EY)'],[40,'40%+','of agentic AI projects to be cancelled by 2027 (Gartner)']];
+$('rings').innerHTML=RING.map(r=>`<div style="display:flex;gap:14px;align-items:center;flex:1 1 15em"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" stroke="rgba(255,255,255,.18)"/><circle class="arc" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="${314.16*(1-r[0]/100)}" data-off="${314.16*(1-r[0]/100)}"/></svg><div><b>${r[1]}</b><span style="color:#e3e5ff">${r[2]}</span></div></div>`).join('');
+/* ---------- selection matrix ---------- */
+const CR=[['vol','Volume and frequency'],['rules','Clear, rule-based decisions'],['struct','Structured, digital input'],['stab','Stable process and screens'],['exc','Few exceptions'],['judge','Needs reading, language or judgement']];
+const PRE=[['Card-clearing reconciliation (ABB)',{vol:5,rules:5,struct:5,stab:4,exc:4,judge:1}],['CRS compliance checks (ABB)',{vol:4,rules:5,struct:4,stab:4,exc:4,judge:2}],['Supplier invoices, mixed formats',{vol:4,rules:4,struct:2,stab:4,exc:3,judge:2}],['Customer chat inquiries (Birbank)',{vol:5,rules:3,struct:1,stab:3,exc:2,judge:4}],['SME loan decision',{vol:3,rules:3,struct:3,stab:3,exc:2,judge:5}],['Expense claims with unclear rules',{vol:3,rules:2,struct:3,stab:1,exc:1,judge:2}]];
+const F=Object.assign({},PRE[2][1]);let pi=2;
+$('crit').innerHTML=CR.map(c=>`<div><label for="c-${c[0]}">${c[1]} <output id="o-${c[0]}"></output></label><input type="range" id="c-${c[0]}" min="1" max="5" step="1"></div>`).join('')+'<p class="sub" style="margin:0">1 = not at all, 5 = fully.</p>';
+function chips(){$('pre').innerHTML=PRE.map((p,i)=>`<button data-i="${i}" aria-pressed="${i===pi}">${p[0]}</button>`).join('');}
+$('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pi=+b.dataset.i;Object.assign(F,PRE[pi][1]);chips();fit();});
+for(const c of CR)$('c-'+c[0]).addEventListener('input',e=>{F[c[0]]=+e.target.value;pi=-1;chips();fit();});
+const xy=f=>[(f.rules+f.stab+f.exc)/3,(f.judge+6-f.struct)/2];
+function verdict(f){const[x,y]=xy(f);
+ if(f.vol<=2)return['Simplify: volume too low to automate','Few cases a month rarely repay a bot. Remove steps and standardise the form instead.'];
+ if(x>=3&&y<3)return['Classic RPA','Stable rules on structured data: a bot can run it unattended. Redesign first so the bot does not copy waste.'];
+ if(x>=3)return['RPA + AI (intelligent automation)','Rules are clear but inputs are messy. Document AI reads the input, a bot runs the rules, people check low-confidence cases.'];
+ if(y>=3)return['AI-assisted staff, human in the loop','Judgement and language dominate. AI drafts, classifies or recommends; a person stays accountable for the decision.'];
+ return['Redesign first','The process is unstable and full of exceptions. Fix the rules and hand-offs before any automation, or the bot will break.'];}
+const fitS=$('fitfig').querySelector('svg');let FX=null;
+function drawFit(){const W=fitS.clientWidth,H=fitS.clientHeight,ml=30,mr=14,mt=14,mb=30,pw=W-ml-mr,ph=H-mt-mb,sm=W<520;
+ const X=v=>ml+(v-1)/4*pw,Y=v=>mt+(1-(v-1)/4)*ph;FX={X,Y};let h='';
+ const q=[[1,3,3,5,sm?'AI + people':'AI-assisted staff','color-mix(in srgb,var(--orange) 11%,var(--bg))'],[3,5,3,5,'RPA + AI','color-mix(in srgb,var(--blue) 7%,color-mix(in srgb,var(--orange) 7%,var(--bg)))'],[1,3,1,3,'Redesign first','var(--panel)'],[3,5,1,3,'Classic RPA','color-mix(in srgb,var(--blue) 11%,var(--bg))']];
+ q.forEach(a=>{h+=`<rect x="${X(a[0])}" y="${Y(a[3])}" width="${X(a[1])-X(a[0])}" height="${Y(a[2])-Y(a[3])}" fill="${a[5]}"/><text x="${X(a[0])+8}" y="${a[2]>=3?Y(a[3])+20:Y(a[2])-10}" font-weight="600" style="stroke:none">${a[4]}</text>`;});
+ h+=`<line x1="${X(1)}" y1="${Y(1)}" x2="${X(5)}" y2="${Y(1)}" stroke="var(--mute)"/><line x1="${X(1)}" y1="${Y(1)}" x2="${X(1)}" y2="${Y(5)}" stroke="var(--mute)"/>`;
+ h+=`<text x="${X(5)}" y="${H-8}" text-anchor="end" font-size="13" fill="var(--mute)" style="stroke:none">clear, stable rules →</text><text transform="translate(${ml-12} ${Y(5)}) rotate(-90)" text-anchor="end" font-size="13" fill="var(--mute)" style="stroke:none">judgement →</text>`;
+ PRE.forEach(p=>{const[x,y]=xy(p[1]);h+=`<circle cx="${X(x)}" cy="${Y(y)}" r="5" fill="var(--grey)" opacity=".7"><title>${p[0]}</title></circle>`;});
+ h+=`<g id="dot"><circle r="10" fill="var(--blue)" stroke="var(--bg)" stroke-width="3"/></g>`;fitS.innerHTML=h;moveDot();}
+function moveDot(){if(!FX)return;const[x,y]=xy(F),d=$('dot');if(!d)return;d.style.transform=`translate(${FX.X(x)}px,${FX.Y(y)}px)`;d.firstChild.setAttribute('r',6+F.vol*2.2);}
+const roFit=new ResizeObserver(drawFit);roFit.observe(fitS);
+function fit(){for(const c of CR){$('c-'+c[0]).value=F[c[0]];$('o-'+c[0]).textContent=F[c[0]];}const v=verdict(F);$('verd').textContent=v[0];$('vtxt').textContent=v[1];moveDot();}
+/* ---------- roadmap gantt ---------- */
+const G=[['Map 10–15 processes',0,2,'Baseline'],['Redesign top three (ESIA)',1,4,'Paper out, limits'],['Two RPA pilots',3,6,'Payback < 12 months'],['Document AI, human checks',5,9,'Straight-through rate'],['Centre of excellence',8,12,'Monitoring, retraining']];
+$('gantt').innerHTML=G.map((g,i)=>`<div class="gr"><span>${g[0]}</span><div class="tr"><div class="gb" style="left:${g[1]/12*100}%;width:${(g[2]-g[1])/12*100}%;animation-delay:${i*.18}s;background:${i===3?'var(--orange)':i===1?'var(--ink)':'var(--blue)'}">${g[3]}</div></div></div>`).join('');
+/* ---------- scroll-triggered replays (content is visible at rest) ---------- */
+const io=new IntersectionObserver(es=>{for(const e of es){if(!e.isIntersecting)continue;const el=e.target;
+ if(el.id==='mkt'){el.classList.remove('grow');void el.offsetWidth;el.classList.add('grow');}
+ if(el.id==='gantt'){el.classList.remove('go');void el.offsetWidth;el.classList.add('go');}
+ if(el.id==='rings'){for(const a of el.querySelectorAll('.arc')){a.style.transition='none';a.style.strokeDashoffset=314.16;void a.getBoundingClientRect();a.style.transition='';a.style.strokeDashoffset=a.dataset.off;}}
+ if(el.classList.contains('cnt')&&!el.dataset.plain){const to=+el.dataset.to,suf=el.dataset.suf||'';el._v=0;tween(el,to,v=>fmt(v)+suf);}
+ }},{threshold:.35});
+if(!reduce){for(const el of [$('mkt'),$('gantt'),$('rings'),...document.querySelectorAll('.cnt')])io.observe(el);}
+/* reading progress + nav highlight */
+const secs=PLAN.map(p=>$(p[0]));const navA=[...$('nav').querySelectorAll('a')];
+addEventListener('scroll',()=>{const h=document.documentElement;$('bar').style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+'%';
+ let cur='plan';for(const s of [$('plan'),...secs])if(s.getBoundingClientRect().top<120)cur=s.id;navA.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+cur));},{passive:true});
+/* ---------- present mode ---------- */
+const slides=[...document.querySelectorAll('.slide')];let cur=0;
+function go(i){cur=Math.max(0,Math.min(slides.length-1,i));slides[cur].scrollIntoView({behavior:reduce?'auto':'smooth'});$('pcount').textContent=(cur+1)+' / '+slides.length;}
+function pres(on){document.body.classList.toggle('present',on);if(on){const el=document.documentElement;if(el.requestFullscreen)el.requestFullscreen().catch(()=>{});go(0);}else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}
+$('pon').addEventListener('click',()=>pres(true));$('pon2').addEventListener('click',()=>pres(true));$('poff').addEventListener('click',()=>pres(false));
+$('pprev').addEventListener('click',()=>go(cur-1));$('pnext').addEventListener('click',()=>go(cur+1));
+document.addEventListener('keydown',e=>{if(!document.body.classList.contains('present'))return;if(e.target.matches('input'))return;if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(cur+1);}if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(cur-1);}if(e.key==='Escape')pres(false);});
+/* boot */
+chips();fit();model();setAuto(auto);
+}
+</script>
+</body>
+</html>

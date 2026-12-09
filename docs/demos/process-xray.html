@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Process X-ray</title>
+
+<style>
+/* VOICE occasion: a live demo of process mining at the defence, precise like an analytics tool, readable from the back row
+   IDEA an X-ray of the company: the event log goes in, the real process map comes out, waste glowing red
+   PICTURE the process map large in the centre, a thousand invoice dots flowing along its arrows, arrows thickening as cases pass
+   COLOUR white tool, near-black ink; arrows grey by default, red where invoices wait longest; ultramarine = robot after redesign; orange = the dots
+   TYPE Spectral 600 for figures and headings + Inter for the tool
+   LAYOUT top bar with controls and KPI tiles; event log | map | findings; below 1000px the map comes first and panels stack */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--mute:light-dark(#5a5d66,#a6a8b6);
+--rule:light-dark(#e2e3e8,#272a3b);--panel:light-dark(#f4f5f8,#151726);--desk:light-dark(#e9eaee,#10111c);
+--blue:light-dark(#1d2bd8,#8790ff);--orange:light-dark(#d9480f,#ff8f52);--red:light-dark(#c92a2a,#ff6b6b);--green:light-dark(#1f7a4d,#5fd39a);--grey:light-dark(#9a9ea8,#6f7384)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--desk);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.1;margin:0}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.app{display:grid;grid-template-rows:auto auto minmax(0,1fr);height:100%;gap:10px;padding:10px max(1.4vw,10px)}
+@media(max-width:1000px){.app{height:auto}}
+.top{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;background:var(--bg);border:1px solid var(--rule);border-radius:12px;padding:10px 14px}
+.top h1{font-size:clamp(20px,2vw,26px)}
+.top .sub{font-size:13px;color:var(--mute)}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{min-height:44px;padding:0 14px;border:1px solid var(--ink);border-radius:9px;background:var(--bg);color:var(--ink);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff;font-size:16px;padding:0 18px}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:9px;overflow:hidden;background:var(--bg)}
+.seg button{min-height:44px;padding:0 12px;border:0;border-right:1px solid var(--rule);background:transparent;color:var(--ink);font-size:14px}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:520px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:7px 12px}
+.kpi b{display:block;font-family:Spectral,serif;font-size:clamp(22px,2.3vw,30px);font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi span{font-size:12px;color:var(--mute)}
+.kpi em{font-style:normal;font-size:12px;font-weight:700;margin-left:4px}
+.kpi.warn b{color:var(--red)}
+.main{display:grid;grid-template-columns:minmax(0,250px) minmax(0,1fr) minmax(0,290px);gap:10px;min-height:0}
+@media(max-width:1000px){.main{grid-template-columns:minmax(0,1fr)}.main .mapcol{order:-1}}
+.col{background:var(--bg);border:1px solid var(--rule);border-radius:12px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.colh{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--rule);font-weight:600;font-size:14px}
+.colh small{font-weight:500;color:var(--mute);font-size:12px}
+.log{flex:1;overflow:hidden;font:12.5px/1.35 ui-monospace,Menlo,Consolas,monospace;padding:4px 0}
+@media(max-width:1000px){.log{max-height:260px}}
+.log div{display:grid;grid-template-columns:3.6em minmax(0,1fr) 6.2em;gap:6px;padding:3px 10px;white-space:nowrap}
+.log div span:nth-child(2){overflow:hidden;text-overflow:ellipsis}
+.log div.new{animation:hl 1s}
+.log div.w{color:var(--red)}
+.log div.r{color:var(--blue)}
+@keyframes hl{from{background:color-mix(in srgb,var(--orange) 22%,transparent)}to{background:transparent}}
+.mapcol{position:relative}
+.fig{position:relative;flex:1;min-height:420px}
+.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.fig>canvas{pointer-events:none}
+svg text{font-family:Inter,sans-serif}
+.node rect{transition:fill .5s,stroke .5s,opacity .6s}
+.node{cursor:pointer;transition:opacity .7s}
+.node.gone{opacity:0;pointer-events:none}
+.edge{transition:stroke-width .25s,opacity .6s,stroke .5s}
+.edge.gone,.elab.gone{opacity:0}
+.elab{transition:opacity .6s}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--mute);padding:6px 12px;border-top:1px solid var(--rule);align-items:center}
+.legend i{display:inline-block;width:22px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.legend label{display:flex;align-items:center;gap:8px;margin-left:auto;min-height:36px}
+.legend input{accent-color:var(--blue);width:120px}
+.side{overflow:auto;padding:12px;display:grid;gap:12px;align-content:start}
+.find{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.find li{border:1px solid var(--rule);border-radius:9px;padding:9px 11px;font-size:13.5px;animation:pop .45s cubic-bezier(.2,.7,.2,1) both}
+.find li b{display:block;font-family:Spectral,serif;font-size:20px;line-height:1.1}
+.find li.w{border-color:color-mix(in srgb,var(--red) 45%,var(--rule));background:color-mix(in srgb,var(--red) 6%,var(--bg))}
+.find li.w b{color:var(--red)}
+.find li.g{border-color:color-mix(in srgb,var(--blue) 45%,var(--rule));background:color-mix(in srgb,var(--blue) 6%,var(--bg))}
+.find li.g b{color:var(--blue)}
+.find li.wait{color:var(--mute);border-style:dashed}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.var{display:grid;gap:7px}
+.var div{font-size:12.5px}
+.var .bar{height:8px;border-radius:4px;background:var(--rule);margin-top:3px;overflow:hidden}
+.var .bar span{display:block;height:100%;background:var(--ink);transition:width .6s}
+.var .bar span.w{background:var(--red)}
+.det{border:1px solid var(--rule);border-radius:9px;padding:10px 12px;font-size:13.5px;background:var(--panel)}
+.det h3{font-size:18px;margin-bottom:4px}
+.det dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;margin:0}
+.det dt{color:var(--mute)}.det dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+h4{margin:0 0 6px;font-size:13px}
+.note{font-size:12px;color:var(--mute)}
+.progress{position:absolute;left:12px;right:12px;top:10px;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute);pointer-events:none}
+.progress .tr{flex:1;height:4px;border-radius:2px;background:var(--rule);overflow:hidden}
+.progress .tr span{display:block;height:100%;width:0;background:var(--orange)}
+.progress b{font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.find li{animation:none}.log div.new{animation:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="top">
+<div><h1>Process X-ray: mining 1,000 invoices</h1><div class="sub">Stage 1 “Discover” of our framework: the event log draws the real process by itself. UNEC MBA project demo</div></div>
+<div class="ctrls">
+<button class="btn pri" id="play">▶ Discover the process</button>
+<div class="seg" role="group" aria-label="Replay speed" id="speed"><button data-s="0.6" aria-pressed="false">Slow</button><button data-s="1" aria-pressed="true">1×</button><button data-s="2.5" aria-pressed="false">Fast</button></div>
+<div class="seg" role="group" aria-label="Process version" id="ver"><button data-v="asis" aria-pressed="true">As-is</button><button data-v="tobe" aria-pressed="false">✂ Redesigned + RPA</button></div>
+<button class="btn" id="fs" aria-label="Full screen">⛶</button>
+</div>
+</header>
+<section class="kpis" id="kpis" aria-live="polite"></section>
+<main class="main">
+<section class="col" aria-label="Event log">
+<div class="colh">Event log <small id="logn"></small></div>
+<div class="log" id="log"></div>
+</section>
+<section class="col mapcol" aria-label="Discovered process map">
+<div class="colh">Discovered process map <small>click a step for details</small></div>
+<div class="fig" id="fig"><svg id="map" role="img" aria-label="Process map mined from the event log"></svg><canvas id="cv"></canvas><div class="progress" id="prog" hidden><span>Replaying</span><div class="tr"><span id="pbar"></span></div><b id="pday"></b></div></div>
+<div class="legend"><span><i style="background:var(--grey)"></i>short wait</span><span><i style="background:var(--orange)"></i>wait ½–1 day</span><span><i style="background:var(--red)"></i>wait over 1 day</span><span>thickness = invoices</span>
+<label for="thr">Hide rare paths <input type="range" id="thr" min="0" max="15" value="0" step="1"><output id="thro">0%</output></label></div>
+</section>
+<aside class="col" aria-label="Findings">
+<div class="colh">What the X-ray found</div>
+<div class="side">
+<ul class="find" id="find"></ul>
+<div><h4>Most common paths (variants)</h4><div class="var" id="vars"></div></div>
+<div class="det" id="det"></div>
+<p class="note">Demo event log generated for illustration from the as-is and to-be scenarios of our project model; companies and staff names are invented.</p>
+</div>
+</aside>
+</main>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=(n,d=0)=>n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* ---------- process model ---------- */
+const NODES={rec:['Receive invoice',.07,.52],prt:['Print & stamp',.25,.16],erp:['ERP entry',.37,.52],mat:['Match to PO',.555,.52],exc:['Fix exception',.555,.87],apr:['Approval',.745,.52],chs:['Chase approval',.745,.16],pay:['Payment',.93,.52]};
+const WASTE=new Set(['prt','chs']);
+const PEOPLE=['Nigar','Elvin','Aysel','Murad','Leyla','Kamran'];
+let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const expo=m=>-Math.log(1-rnd()*0.999)*m;
+function genLog(kind){seed=kind==='asis'?11:29;const cases=[];
+ for(let c=0;c<1000;c++){const id=1000+c;let t=rnd()*30;const ev=[];const who=()=>PEOPLE[Math.floor(rnd()*PEOPLE.length)];
+  const push=(a,r)=>ev.push({c:id,a,t,r});
+  if(kind==='asis'){
+   push('rec',who());
+   if(rnd()<.72){t+=0.15+expo(.25);push('prt',who());}
+   t+=0.3+expo(.45);push('erp',who());
+   t+=0.1+expo(.25);push('mat',who());
+   if(rnd()<.09){t+=0.4+expo(.8);push('exc',who());}
+   t+=0.6+expo(1.0);push('apr','Manager');
+   if(rnd()<.64){const n=1+Math.min(5,Math.floor(expo(2.0)));for(let k=0;k<n;k++){t+=0.3+expo(.55);push('chs',who());t+=0.2+expo(.3);push('apr','Manager');}}
+   t+=0.4+expo(.6);push('pay','Treasury');
+  }else{
+   push('rec','Robot');
+   t+=0.005+expo(.01);push('erp','Robot');
+   t+=0.003+expo(.005);push('mat','Robot');
+   if(rnd()<.06){t+=0.2+expo(.4);push('exc',who());}
+   const big=rnd()<.2;t+=big?0.2+expo(.35):0.002;push('apr',big?'Manager':'Rule');
+   t+=0.3+expo(.35);push('pay','Robot');
+  }
+  cases.push(ev);}
+ return cases;}
+function analyse(cases){const edges={},nodes={};let events=0;const durs=[];const vari={};
+ for(const ev of cases){events+=ev.length;durs.push(ev[ev.length-1].t-ev[0].t);
+  const seen=new Set();
+  ev.forEach((e,i)=>{nodes[e.a]=nodes[e.a]||{n:0,cases:0,wait:0};nodes[e.a].n++;if(!seen.has(e.a)){nodes[e.a].cases++;seen.add(e.a);}
+   if(i){const k=ev[i-1].a+'>'+e.a;edges[k]=edges[k]||{n:0,w:0};edges[k].n++;edges[k].w+=e.t-ev[i-1].t;nodes[e.a].wait+=e.t-ev[i-1].t;}});
+  let path=[],last=null,loops=0;for(const e of ev){if(e.a==='chs'){loops++;continue;}if(e.a==='apr'&&last==='apr')continue;path.push(e.a);last=e.a;}
+  const key=path.join('>')+(loops?'|'+loops:'');vari[key]=(vari[key]||0)+1;}
+ for(const k in edges)edges[k].avg=edges[k].w/edges[k].n;
+ durs.sort((a,b)=>a-b);
+ const printed=nodes.prt?nodes.prt.cases:0,chased=nodes.chs?nodes.chs.cases:0,chs=nodes.chs?nodes.chs.n:0;
+ const aprWait=cases.reduce((s,ev)=>{const i=ev.findIndex(e=>e.a==='apr');const j=ev.map(e=>e.a).lastIndexOf('apr');return s+(ev[j].t-ev[i-1].t);},0)/cases.length;
+ return{edges,nodes,events,mean:durs.reduce((a,b)=>a+b,0)/durs.length,p90:durs[Math.floor(durs.length*.9)],printed,chased,chs,aprWait,exc:nodes.exc?nodes.exc.cases:0,vari};}
+const DATA={asis:genLog('asis'),tobe:genLog('tobe')};const STATS={asis:analyse(DATA.asis),tobe:analyse(DATA.tobe)};
+/* flattened, time-sorted transitions for the replay */
+function transitions(cases){const tr=[],evs=[];cases.forEach((ev,ci)=>ev.forEach((e,i)=>{evs.push(e);if(i)tr.push({ci,from:ev[i-1].a,to:e.a,t0:ev[i-1].t,t1:e.t});}));
+ tr.sort((a,b)=>a.t1-b.t1);evs.sort((a,b)=>a.t-b.t);return{tr,evs,end:Math.max(...cases.map(ev=>ev[ev.length-1].t))};}
+const TR={asis:transitions(DATA.asis),tobe:transitions(DATA.tobe)};
+/* ---------- state ---------- */
+let ver='asis',speed=1,playing=false,simT=0,live={},trPtr=0,evPtr=0,thr=0,sel='apr',done={asis:false,tobe:false};
+/* ---------- map geometry ---------- */
+const svg=$('map'),cv=$('cv'),ctx=cv.getContext('2d');let G=null;
+const EDGE_CURVE={'apr>chs':-0.22,'chs>apr':-0.22,'mat>exc':0,'exc>apr':0.18,'rec>prt':0.12,'prt>erp':0.12};
+function geom(){const W=svg.clientWidth,H=svg.clientHeight,bw=Math.max(92,Math.min(150,W*.14)),bh=50;
+ const P={};for(const k in NODES)P[k]={x:NODES[k][1]*W,y:24+NODES[k][2]*(H-40),w:bw,h:bh};return{W,H,P,bw,bh};}
+function clip(p,q){const dx=q.x-p.x,dy=q.y-p.y;const sx=dx?(p.w/2+6)/Math.abs(dx):Infinity,sy=dy?(p.h/2+6)/Math.abs(dy):Infinity;const s=Math.min(sx,sy,1);return{x:p.x+dx*s,y:p.y+dy*s};}
+function curve(k){const[a,b]=k.split('>');const pa=G.P[a],pb=G.P[b];const c=EDGE_CURVE[k]??0;
+ const mx=(pa.x+pb.x)/2,my=(pa.y+pb.y)/2,dx=pb.x-pa.x,dy=pb.y-pa.y,len=Math.hypot(dx,dy)||1;
+ let off=c*len;if(k==='chs>apr')off=-off;
+ const cx=mx-dy/len*off,cy=my+dx/len*off;const s=clip(pa,{x:cx,y:cy,w:0,h:0}),e=clip(pb,{x:cx,y:cy,w:0,h:0});return{s,e,c:{x:cx,y:cy}};}
+const bez=(g,t)=>({x:(1-t)**2*g.s.x+2*(1-t)*t*g.c.x+t*t*g.e.x,y:(1-t)**2*g.s.y+2*(1-t)*t*g.c.y+t*t*g.e.y});
+const ECOL=w=>w>1?'var(--red)':w>.5?'var(--orange)':'var(--grey)';
+function build(){G=geom();const st=STATS.asis,stb=STATS.tobe;const allE=new Set([...Object.keys(st.edges),...Object.keys(stb.edges)]);
+ let h=`<defs>${['grey','orange','red','blue'].map(c=>`<marker id="m-${c}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="var(--${c})"/></marker>`).join('')}</defs>`;
+ for(const k of allE){const g=curve(k);h+=`<path class="edge" id="e-${k.replace('>','_')}" d="M${g.s.x.toFixed(1)} ${g.s.y.toFixed(1)} Q${g.c.x.toFixed(1)} ${g.c.y.toFixed(1)} ${g.e.x.toFixed(1)} ${g.e.y.toFixed(1)}" fill="none" stroke="var(--grey)" stroke-width="0" stroke-linecap="round"/>`;
+  const m=bez(g,.5);h+=`<text class="elab" id="l-${k.replace('>','_')}" x="${m.x.toFixed(1)}" y="${(m.y-8).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--mute)" paint-order="stroke" stroke="var(--bg)" stroke-width="4"></text>`;}
+ for(const k in NODES){const p=G.P[k];h+=`<g class="node" id="n-${k}" tabindex="0" role="button" aria-label="${NODES[k][0]}"><rect x="${p.x-p.w/2}" y="${p.y-p.h/2}" width="${p.w}" height="${p.h}" rx="10" fill="var(--panel)" stroke="var(--rule)" stroke-width="1.5"/><text x="${p.x}" y="${p.y-3}" text-anchor="middle" font-size="${G.bw<110?12:14}" font-weight="700" fill="var(--ink)">${NODES[k][0]}</text><text class="nc" x="${p.x}" y="${p.y+15}" text-anchor="middle" font-size="12" fill="var(--mute)"></text></g>`;}
+ svg.innerHTML=h;
+ for(const k in NODES){const n=$('n-'+k);n.addEventListener('click',()=>{sel=k;detail();});n.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();sel=k;detail();}});}
+ const r=devicePixelRatio||1;cv.width=G.W*r;cv.height=G.H*r;ctx.setTransform(r,0,0,r,0,0);paint();}
+const ro=new ResizeObserver(()=>build());ro.observe($('fig'));
+/* draw edge widths/labels from counts (live during replay, full afterwards) */
+function paint(){if(!G)return;const st=STATS[ver];const cnt=playing?live:done[ver]?Object.fromEntries(Object.entries(st.edges).map(([k,v])=>[k,v.n])):{};
+ const max=1000;
+ for(const k of new Set([...Object.keys(STATS.asis.edges),...Object.keys(STATS.tobe.edges)])){const id=k.replace('>','_'),e=$('e-'+id),l=$('l-'+id);if(!e)continue;
+  const n=cnt[k]||0,info=st.edges[k];const vis=info&&n>0&&info.n>=thr/100*1000;
+  e.classList.toggle('gone',!vis);l.classList.toggle('gone',!vis);
+  const w=n?1.5+Math.sqrt(n/max)*13:0;e.setAttribute('stroke-width',w.toFixed(1));
+  const col=ver==='tobe'&&(k==='rec>erp'||k==='erp>mat'||k==='mat>apr'||k==='apr>pay')?'var(--blue)':info?ECOL(info.avg):'var(--grey)';
+  e.style.stroke=col;e.setAttribute('marker-end',`url(#m-${col.slice(6,-1)})`);
+  l.textContent=n?fmt(n)+(info&&!playing?' · '+fmtD(info.avg):''):'';}
+ for(const k in NODES){const g=$('n-'+k),nd=st.nodes[k];g.classList.toggle('gone',!nd);
+  const rect=g.querySelector('rect');const w=WASTE.has(k)&&ver==='asis'&&(done.asis||playing);
+  rect.style.fill=w?'color-mix(in srgb,var(--red) 14%,var(--bg))':k===sel?'color-mix(in srgb,var(--blue) 9%,var(--bg))':'var(--panel)';
+  rect.style.stroke=w?'var(--red)':k===sel?'var(--blue)':'var(--rule)';
+  const c=playing?(liveN[k]||0):(nd?nd.cases:0);g.querySelector('.nc').textContent=nd&&(playing||done[ver])?fmt(c)+' invoices':'';g.style.opacity=nd&&!playing&&!done[ver]?.45:'';}}
+const fmtD=d=>d<1/24?fmt(d*24*60)+' min':d<1?fmt(d*24,1)+' h':fmt(d,1)+' d';
+/* ---------- KPIs, findings, variants, detail ---------- */
+function kpis(){const a=STATS.asis,s=STATS[ver],tb=ver==='tobe';if(!done[ver]){$('kpis').innerHTML=[[fmt(1000),'invoices in the log'],[fmt(s.events),'events recorded'],['?','average end-to-end'],['?','printed and stamped'],['?','approval chases'],['?','average wait for approval']].map(k=>`<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');return;}
+ const K=[[fmt(1000),'invoices in the log',''],[fmt(s.events),'events recorded',''],[fmt(s.mean,1)+' days','average end-to-end',tb?`<em style="color:var(--blue)">was ${fmt(a.mean,1)}</em>`:'',!tb],
+  [fmt(s.printed/10)+'%','printed and stamped',tb?'<em style="color:var(--blue)">was 72%</em>':'',!tb],[fmt(s.chs),'approval chases',tb?`<em style="color:var(--blue)">was ${fmt(a.chs)}</em>`:'',!tb],[fmt(s.aprWait,1)+' days','average wait for approval',tb?`<em style="color:var(--blue)">was ${fmt(a.aprWait,1)}</em>`:'',!tb]];
+ $('kpis').innerHTML=K.map(k=>`<div class="kpi${k[3]?' warn':''}"><b>${k[0]}</b><span>${k[1]}</span>${k[2]}</div>`).join('');}
+function findings(){const s=STATS[ver],a=STATS.asis;
+ if(!done[ver]){$('find').innerHTML=`<li class="wait">Press “Discover the process”: the map draws itself from the event log, then the findings appear here.</li>`;return;}
+ const L=ver==='asis'?[
+  ['w',fmt(s.printed)+' invoices','were printed and stamped before entry: a step that adds no value.'],
+  ['w',fmt(s.chased)+' invoices chased',`for approval, ${fmt(s.chs/s.chased,1)} times on average. Approval takes ${fmt(s.aprWait,1)} days.`],
+  ['',fmt(s.exc)+' invoices','failed the 3-way match and looped through exception handling.'],
+  ['w',fmt(s.mean,1)+' days on average',`from receipt to payment; 1 invoice in 10 takes over ${fmt(s.p90,1)} days.`]]:[
+  ['g','No printing, no chasing','Print & stamp and Chase approval are gone from the map.'],
+  ['g',fmt(s.mean,1)+' days on average',`instead of ${fmt(a.mean,1)}: robot entry and matching in minutes, a rule approves matched invoices.`],
+  ['g',fmt(STATS.tobe.nodes.apr.cases-DATA.tobe.filter(ev=>ev.some(e=>e.r==='Manager')).length)+' approved by rule',`only ${fmt(DATA.tobe.filter(ev=>ev.some(e=>e.r==='Manager')).length)} above the limit reach a manager, in one click.`],
+  ['',fmt(s.exc)+' exceptions','still go to a person: that is where people add value.']];
+ $('find').innerHTML=L.map((f,i)=>`<li class="${f[0]}" style="animation-delay:${i*.15}s"><b>${f[1]}</b>${f[2]}</li>`).join('');}
+const SHORT={rec:'Receive',prt:'Print',erp:'ERP',mat:'Match',exc:'Exception',apr:'Approve',chs:'Chase',pay:'Pay'};
+function variants(){const v=Object.entries(STATS[ver].vari).sort((a,b)=>b[1]-a[1]).slice(0,5);
+ if(!done[ver]){$('vars').innerHTML='<div class="note">Appears after discovery.</div>';return;}
+ $('vars').innerHTML=v.map(([k,n])=>{const[p,l]=k.split('|');const w=p.includes('prt')||l;
+  return `<div>${p.split('>').map(x=>SHORT[x]).join(' → ')}${l?` <b style="color:var(--red)">+ chase ×${l}</b>`:''}<span style="float:right;font-weight:600">${fmt(n/10,1)}%</span><div class="bar"><span class="${w?'w':''}" style="width:${n/10}%"></span></div></div>`;}).join('')+`<div class="note">${fmt(Object.keys(STATS[ver].vari).length)} different paths in total</div>`;}
+function detail(){const s=STATS[ver],nd=s.nodes[sel];if(!nd){sel='apr';}
+ if(!done[ver]){$('det').innerHTML='<h3>Step details</h3><p class="note" style="margin:0">After discovery, click any step on the map.</p>';paint();return;}
+ const n=s.nodes[sel];const inc=Object.entries(s.edges).filter(([k])=>k.endsWith('>'+sel)).sort((a,b)=>b[1].n-a[1].n);
+ $('det').innerHTML=`<h3>${NODES[sel][0]}</h3><dl><dt>Invoices passing</dt><dd>${fmt(n.cases)}</dd><dt>Times performed</dt><dd>${fmt(n.n)}</dd><dt>Average wait before it</dt><dd>${n.n-(sel==='rec'?n.n:0)?fmtD(n.wait/Math.max(1,n.n-(sel==='rec'?n.n:0))):'–'}</dd><dt>Mostly comes from</dt><dd>${inc[0]?NODES[inc[0][0].split('>')[0]][0]:'start'}</dd></dl>${WASTE.has(sel)?'<p class="note" style="color:var(--red);margin:6px 0 0">Waste: removed by redesign.</p>':''}`;paint();}
+/* ---------- replay ---------- */
+let liveN={},raf=0,lastT=0,seenCN=new Set();const tokens=[];
+function startReplay(){cancelAnimationFrame(raf);playing=true;simT=0;live={};liveN={};seenCN=new Set();trPtr=0;evPtr=0;$('log').innerHTML='';$('prog').hidden=false;$('play').disabled=true;
+ done[ver]=false;findings();kpis();lastT=performance.now();
+ if(reduce){simT=TR[ver].end;step(0);finish();return;}
+ raf=requestAnimationFrame(loop);}
+const DAY_MS=380;
+function loop(now){const dt=now-lastT;lastT=now;simT+=dt/DAY_MS*speed*(ver==='tobe'?0.55:1);step();if(simT>=TR[ver].end+0.3){finish();return;}raf=requestAnimationFrame(loop);}
+function step(){const T=TR[ver];
+ while(trPtr<T.tr.length&&T.tr[trPtr].t1<=simT){const r=T.tr[trPtr++];const k=r.from+'>'+r.to;live[k]=(live[k]||0)+1;}
+ const rows=[];while(evPtr<T.evs.length&&T.evs[evPtr].t<=simT){const e=T.evs[evPtr++];const sk=e.c+':'+e.a;if(!seenCN.has(sk)){seenCN.add(sk);liveN[e.a]=(liveN[e.a]||0)+1;}if(rows.length<12)rows.push(e);}
+ // node counts as distinct cases approximated by first visits
+ if(rows.length){const html=rows.map(e=>`<div class="new ${WASTE.has(e.a)&&ver==='asis'?'w':e.r==='Robot'||e.r==='Rule'?'r':''}"><span>#${e.c}</span><span>${NODES[e.a][0]}</span><span>${e.r}</span></div>`).join('');
+  $('log').insertAdjacentHTML('afterbegin',html);const L=$('log');while(L.children.length>40)L.lastChild.remove();}
+ $('logn').textContent=fmt(evPtr)+' of '+fmt(T.evs.length)+' events';
+ $('pbar').style.width=Math.min(100,simT/T.end*100)+'%';$('pday').textContent='Day '+fmt(Math.min(simT,T.end),1)+' of '+fmt(T.end,0);
+ paint();drawTokens();}
+function drawTokens(){ctx.clearRect(0,0,G.W,G.H);const T=TR[ver];const cache={};
+ // active transitions: t0<=simT<t1; scan a window of the time-sorted list
+ for(let i=trPtr;i<T.tr.length;i++){const r=T.tr[i];if(r.t1-simT>12)break;if(r.t0>simT)continue;
+  const k=r.from+'>'+r.to;const g=cache[k]||(cache[k]=curve(k));const u=(simT-r.t0)/(r.t1-r.t0);const p=bez(g,u);
+  const w=WASTE.has(r.to)&&ver==='asis';ctx.beginPath();ctx.arc(p.x,p.y,w?3.6:3,0,7);ctx.fillStyle=w?'#c92a2a':ver==='tobe'?'#1d2bd8':'#d9480f';ctx.globalAlpha=.85;ctx.fill();}
+ ctx.globalAlpha=1;}
+function finish(){playing=false;done[ver]=true;cancelAnimationFrame(raf);ctx.clearRect(0,0,G?G.W:0,G?G.H:0);$('prog').hidden=true;$('play').disabled=false;
+ $('play').textContent='↺ Replay';const T=TR[ver];$('logn').textContent=fmt(T.evs.length)+' events';paint();findings();detail();kpis();variants();}
+/* ---------- controls ---------- */
+$('play').addEventListener('click',startReplay);
+$('speed').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;speed=+b.dataset.s;for(const x of $('speed').children)x.setAttribute('aria-pressed',x===b);});
+$('ver').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.v===ver)return;ver=b.dataset.v;for(const x of $('ver').children)x.setAttribute('aria-pressed',x===b);
+ cancelAnimationFrame(raf);playing=false;ctx.clearRect(0,0,G.W,G.H);if(!STATS[ver].nodes[sel])sel='apr';kpis();variants();detail();startReplay();});
+$('thr').addEventListener('input',e=>{thr=+e.target.value;$('thro').textContent=thr+'%';paint();});
+$('fs').addEventListener('click',()=>{const d=document.documentElement;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else if(d.requestFullscreen)d.requestFullscreen().catch(()=>{});});
+document.addEventListener('keydown',e=>{if(e.target.closest('button,input'))return;if(e.key===' '){e.preventDefault();if(!playing)startReplay();}});
+/* initial screen: the log is loaded, the map waits to be discovered */
+kpis();variants();findings();
+const first=TR.asis.evs.slice(0,40);$('log').innerHTML=first.map(e=>`<div><span>#${e.c}</span><span>${NODES[e.a][0]}</span><span>${e.r}</span></div>`).join('');$('logn').textContent=fmt(TR.asis.evs.length)+' events loaded';
+setTimeout(()=>{if(G){detail();}},50);
+}
+</script>
+</body>
+</html>
